@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LLM Benchmark Report · In-house Evaluation Suite</title>
+<style>
+.viz-root {
+  color-scheme: light;
+  --surface-0: #f4f5f7; --surface-1: #ffffff; --surface-2: #f8f9fb; --line: #e3e6eb; --line-strong: #cfd4dc;
+  --text-primary: #191919; --text-secondary: #5f6368; --text-faint: #8a8f98;
+  --series-1: #257de0; --series-2: #f47230; --series-3: #00b894;
+  --good: #0aac23; --good-text: #006c10; --good-bg: #e7f6ea;
+  --critical: #dc3c3d; --critical-text: #b3261e; --critical-bg: #fdecec;
+  --warn-bg: #fff6e0; --neutral-bg: #eef0f3; --accent: #1b64be;
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --surface-0: #111214; --surface-1: #191919; --surface-2: #1f2023; --line: #2c2e33; --line-strong: #3a3d44;
+    --text-primary: #efefef; --text-secondary: #a8abb2; --text-faint: #7d818a;
+    --series-1: #338ced; --series-2: #e76624; --series-3: #00a888;
+    --good-text: #5fd170; --good-bg: #14301a; --critical-text: #ff8a80; --critical-bg: #3a1a1a;
+    --warn-bg: #3a2f12; --neutral-bg: #26282c; --accent: #6aabf1;
+  }
+}
+:root[data-theme="dark"] .viz-root {
+  color-scheme: dark;
+  --surface-0: #111214; --surface-1: #191919; --surface-2: #1f2023; --line: #2c2e33; --line-strong: #3a3d44;
+  --text-primary: #efefef; --text-secondary: #a8abb2; --text-faint: #7d818a;
+  --series-1: #338ced; --series-2: #e76624; --series-3: #00a888;
+  --good-text: #5fd170; --good-bg: #14301a; --critical-text: #ff8a80; --critical-bg: #3a1a1a;
+  --warn-bg: #3a2f12; --neutral-bg: #26282c; --accent: #6aabf1;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.viz-root { background: var(--surface-0); color: var(--text-primary); font: 14px/1.5 var(--sans); min-height: 100vh; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 28px 24px 64px; }
+header.top { display: flex; justify-content: space-between; gap: 24px; align-items: flex-start; border-bottom: 1px solid var(--line-strong); padding-bottom: 18px; }
+.eyebrow { font: 600 11px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+h1 { font-size: 26px; margin: 8px 0 6px; letter-spacing: -.01em; }
+h2 { font-size: 17px; margin: 0 0 4px; }
+.sub { color: var(--text-secondary); max-width: 760px; }
+.runmeta { font: 12px/1.7 var(--mono); color: var(--text-secondary); text-align: right; white-space: nowrap; }
+button.theme { font: 12px var(--mono); background: var(--surface-1); color: var(--text-secondary); border: 1px solid var(--line-strong); border-radius: 6px; padding: 4px 10px; cursor: pointer; margin-top: 8px; }
+section { margin-top: 28px; }
+.section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
+.section-head p { margin: 0; color: var(--text-secondary); font-size: 13px; }
+.card { background: var(--surface-1); border: 1px solid var(--line); border-radius: 10px; }
+.kpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-top: 22px; }
+.kpi { padding: 14px 16px; }
+.kpi .label { font-size: 12px; color: var(--text-secondary); }
+.kpi .value { font: 600 26px/1.2 var(--mono); margin-top: 6px; letter-spacing: -.02em; }
+.kpi .note { font-size: 12px; color: var(--text-faint); margin-top: 4px; }
+.delta-up { color: var(--good-text); } .delta-down { color: var(--critical-text); }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; font-weight: 600; color: var(--text-secondary); font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; padding: 10px 10px; border-bottom: 1px solid var(--line-strong); white-space: nowrap; }
+td { padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+td.num, th.num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+tr:last-child td { border-bottom: none; }
+.scroll { overflow-x: auto; }
+.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; vertical-align: -1px; }
+.variant { font-family: var(--mono); font-size: 12.5px; white-space: nowrap; }
+.pv { color: var(--text-faint); }
+.bar { position: relative; height: 8px; width: 90px; background: var(--neutral-bg); border-radius: 4px; display: inline-block; vertical-align: middle; margin-left: 8px; }
+.bar > i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; }
+.chart-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.panel { padding: 14px 16px 10px; }
+.panel h3 { margin: 0 0 2px; font-size: 13px; }
+.panel .hint { font-size: 12px; color: var(--text-faint); }
+svg text { font-family: var(--sans); }
+.legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 12.5px; color: var(--text-secondary); margin-bottom: 10px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.tooltip { position: fixed; pointer-events: none; background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--line-strong); border-radius: 8px; padding: 8px 10px; font-size: 12px; box-shadow: 0 6px 20px rgba(0,0,0,.12); opacity: 0; transition: opacity .08s; z-index: 10; max-width: 280px; }
+.diffs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.diff { padding: 14px 16px; }
+.diff .title { font: 600 12.5px var(--mono); }
+.counts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 12px 0; }
+.count { border-radius: 8px; padding: 8px; text-align: center; }
+.count b { display: block; font: 600 20px var(--mono); }
+.count span { font-size: 11px; color: var(--text-secondary); }
+.st-fixed { background: var(--good-bg); color: var(--good-text); }
+.st-regressed { background: var(--critical-bg); color: var(--critical-text); }
+.st-pass { background: var(--neutral-bg); }
+.st-fail { background: var(--warn-bg); }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.chip { font: 11.5px var(--mono); border-radius: 5px; padding: 2px 6px; cursor: pointer; border: 1px solid transparent; }
+.chip:hover { border-color: var(--line-strong); }
+.mini td { padding: 4px 6px; font-size: 12px; }
+.filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+.filters select, .filters input { font: 13px var(--sans); background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--line-strong); border-radius: 6px; padding: 6px 8px; }
+.matrix td.cell { text-align: center; }
+.vhead { font: 600 11.5px var(--mono); text-transform: none; letter-spacing: 0; line-height: 1.35; text-align: center; color: var(--text-primary); }
+.vhead .pv { display: block; font-weight: 400; }
+.res { display: inline-flex; align-items: center; justify-content: center; gap: 4px; font: 600 11.5px var(--mono); border-radius: 5px; padding: 2px 7px; min-width: 52px; }
+.res.ok { background: var(--good-bg); color: var(--good-text); }
+.res.no { background: var(--critical-bg); color: var(--critical-text); }
+tr.case-row { cursor: pointer; } tr.case-row:hover td { background: var(--surface-2); }
+tr.case-row.open td { background: var(--surface-2); }
+.lang { font: 11px var(--mono); padding: 1px 6px; border-radius: 4px; background: var(--neutral-bg); color: var(--text-secondary); }
+.detail td { background: var(--surface-2); padding: 0; }
+.detail-inner > div { min-width: 0; }
+.detail-inner { padding: 16px 18px 20px; display: grid; grid-template-columns: 340px 1fr; gap: 18px; }
+.kv { font-size: 12.5px; }
+.kv .k { font: 600 11px var(--mono); color: var(--text-faint); text-transform: uppercase; letter-spacing: .05em; margin-top: 10px; }
+.kv .v { white-space: pre-wrap; word-break: break-word; }
+.tabs { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--line-strong); }
+.tab { font: 12px var(--mono); padding: 6px 10px; border: 1px solid transparent; border-bottom: none; border-radius: 6px 6px 0 0; cursor: pointer; color: var(--text-secondary); background: none; }
+.tab.active { background: var(--surface-1); border-color: var(--line-strong); color: var(--text-primary); margin-bottom: -1px; }
+.tabbody { overflow-x: auto; background: var(--surface-1); border: 1px solid var(--line-strong); border-top: none; border-radius: 0 0 8px 8px; padding: 14px; }
+pre.out { white-space: pre-wrap; word-break: break-word; font: 12px/1.55 var(--mono); background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 10px; margin: 6px 0 12px; max-height: 320px; overflow: auto; }
+.checks td { font-size: 12px; padding: 5px 6px; }
+.checks .crit { font: 10px var(--mono); color: var(--critical-text); border: 1px solid currentColor; border-radius: 3px; padding: 0 3px; margin-left: 6px; }
+.scores { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0; }
+.score { border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; font-size: 12px; }
+.score b { font-family: var(--mono); }
+.ded { font-size: 12.5px; margin: 4px 0; padding-left: 10px; border-left: 2px solid var(--line-strong); }
+.method { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.method .card { padding: 14px 16px; font-size: 13px; }
+.method h3 { margin: 0 0 6px; font-size: 13px; }
+.method ul { margin: 6px 0 0; padding-left: 18px; color: var(--text-secondary); }
+footer { margin-top: 36px; color: var(--text-faint); font-size: 12px; border-top: 1px solid var(--line); padding-top: 14px; }
+@media (max-width: 1000px) { .kpis { grid-template-columns: repeat(3, 1fr); } .diffs, .method, .chart-grid { grid-template-columns: 1fr; } .detail-inner { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="viz-root">
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="eyebrow">In-house Evaluation Suite · Sample Evaluation Set</div>
+      <h1>LLM Benchmark &amp; Prompt Regression Report</h1>
+      <div class="sub" id="subtitle"></div>
+    </div>
+    <div class="runmeta" id="runmeta"></div>
+  </header>
+
+  <div class="kpis" id="kpis"></div>
+
+  <section>
+    <div class="section-head"><h2>Model × prompt comparison</h2><p>Pass = every deterministic check passes and the LLM judge passes the answer.</p></div>
+    <div class="card scroll"><table id="cmp"></table></div>
+  </section>
+
+  <section>
+    <div class="section-head"><h2>Pass rate, v1_baseline → v2_improved</h2><p>Hollow dot = v1_baseline, filled dot = v2_improved. Hover a dot for counts.</p></div>
+    <div class="legend" id="legend"></div>
+    <div class="chart-grid" id="charts"></div>
+  </section>
+
+  <section>
+    <div class="section-head"><h2>Regression diff</h2><p>Per case, baseline → candidate. Click a case to open it below.</p></div>
+    <div class="diffs" id="diffs"></div>
+  </section>
+
+  <section>
+    <div class="section-head"><h2>Case explorer</h2><p>Each row is one golden case; click it for input, answers, rule checks and judge reasoning.</p></div>
+    <div class="filters">
+      <select id="f-ds"></select>
+      <select id="f-status">
+        <option value="all">All cases</option>
+        <option value="anyfail">Fails in at least one variant</option>
+        <option value="regressed">Regressed in a v1 → v2 pair</option>
+        <option value="fixed">Fixed in a v1 → v2 pair</option>
+        <option value="allpass">Passes everywhere</option>
+      </select>
+      <input id="f-q" type="search" placeholder="Search id, category, text…">
+      <span id="f-count" style="color:var(--text-faint);font-size:12px"></span>
+    </div>
+    <div class="card scroll"><table class="matrix" id="matrix"></table></div>
+  </section>
+
+  <section>
+    <div class="section-head"><h2>Method</h2><p>How each answer is graded.</p></div>
+    <div class="method" id="method"></div>
+  </section>
+
+  <footer id="footer"></footer>
+</div>
+<div class="tooltip" id="tip"></div>
+</div>
+
+<script id="report-data" type="application/json">/*__DATA__*/null</script>
+<script>
+(() => {
+const D = JSON.parse(document.getElementById('report-data').textContent);
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct = x => x == null ? '–' : (x * 100).toFixed(1) + '%';
+const pp = x => x == null ? '–' : (x > 0 ? '+' : '') + (x * 100).toFixed(1) + ' pp';
+const ms = x => x == null ? '–' : Math.round(x).toLocaleString('en-US');
+const usd = x => '$' + (x ?? 0).toFixed(4);
+const SERIES = ['--series-1', '--series-2', '--series-3'];
+const color = m => `var(${SERIES[D.models.indexOf(m) % SERIES.length]})`;
+const vlabel = v => { const [m, p] = v.split('@'); return `<span class="variant"><span class="swatch" style="background:${color(m)}"></span>${esc(m)}<span class="pv">@${esc(p)}</span></span>`; };
+const S = D.summary, V = D.variants, R = D.records;
+const DATASETS = [...new Set(R.map(r => r.dataset))];
+const byKey = {}; R.forEach(r => { (byKey[r.dataset + '/' + r.case_id] ||= {})[r.variant] = r; });
+const caseKeys = Object.keys(byKey);
+
+// theme toggle (OS preference by default)
+const themeBtn = document.createElement('button'); themeBtn.className = 'theme'; themeBtn.textContent = 'Toggle theme';
+themeBtn.onclick = () => { const cur = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); document.documentElement.dataset.theme = cur === 'dark' ? 'light' : 'dark'; };
+
+// header
+const M = D.meta, nCases = caseKeys.length;
+$('#subtitle').innerHTML = `${nCases} bilingual golden cases (${DATASETS.map(esc).join(', ')}) × ${D.models.length} models × ${D.prompts.length} prompt versions, graded by deterministic checks and an LLM judge${M.judge ? ` (<b>${esc(M.judge.model)}</b>, a vendor not under test)` : ''}. Sample data is fictional; no client data.`;
+const cachedN = R.filter(r => r.cached).length;
+$('#runmeta').innerHTML = `run ${esc((M.started_at || '').replace('T', ' ').replace('Z', ' UTC'))}<br>${R.length} graded answers${cachedN ? ` · ${cachedN} answers replayed from the run cache<br>(latency and cost as measured when generated)` : ''}<br>temperature 0 · single run per variant<br>`;
+$('#runmeta').appendChild(themeBtn);
+
+// KPIs
+const totalGen = R.reduce((a, r) => a + r.cost_usd, 0), totalJudge = R.reduce((a, r) => a + ((r.judge || {}).cost_usd || 0), 0);
+const best = V.reduce((a, v) => S[v].pass_rate > S[a].pass_rate ? v : a, V[0]);
+const deltas = D.diffs.map(d => d.delta.pass_rate);
+const avgDelta = deltas.length ? deltas.reduce((a, b) => a + b, 0) / deltas.length : null;
+const critBy = p => V.filter(v => v.endsWith('@' + p)).reduce((a, v) => a + S[v].critical_failures, 0);
+const fixedN = D.diffs.reduce((a, d) => a + (d.counts.fixed || 0), 0), regN = D.diffs.reduce((a, d) => a + (d.counts.regressed || 0), 0);
+const kpi = (label, value, note, cls = '') => `<div class="card kpi"><div class="label">${label}</div><div class="value ${cls}">${value}</div><div class="note">${note}</div></div>`;
+$('#kpis').innerHTML = [
+  kpi('Graded answers', R.length.toLocaleString('en-US'), `${nCases} cases × ${V.length} variants`),
+  kpi('Best variant', pct(S[best].pass_rate), esc(best)),
+  kpi('Avg pass-rate change v1→v2', pp(avgDelta), `across ${D.diffs.length} models`, avgDelta > 0 ? 'delta-up' : 'delta-down'),
+  kpi('Fixed / regressed cases', `<span class="delta-up">${fixedN}</span> / <span class="delta-down">${regN}</span>`, 'summed over v1→v2 pairs'),
+  kpi('Critical failures', `${critBy(D.prompts[0])} → ${critBy(D.prompts[D.prompts.length - 1])}`, `${esc(D.prompts[0])} → ${esc(D.prompts[D.prompts.length - 1])}, all models`),
+  kpi('Total cost', usd(totalGen + totalJudge), `answers ${usd(totalGen)} · judge ${usd(totalJudge)}`),
+].join('');
+
+// comparison table
+const dims = ['accuracy', 'faithfulness', 'bilingual_quality', 'completeness'];
+const dimShort = {accuracy: 'Acc', faithfulness: 'Faith', bilingual_quality: 'Lang', completeness: 'Comp'};
+$('#cmp').innerHTML = `<thead><tr><th>Variant</th><th class="num">Pass</th><th class="num">Rules</th><th class="num">Judge</th>${dims.map(d => `<th class="num" title="${d} (1–5)">${dimShort[d]}</th>`).join('')}<th class="num">p50 ms</th><th class="num">p95 ms</th><th class="num">Tokens in / out</th><th class="num">Cost</th><th class="num">Critical</th></tr></thead><tbody>` +
+  V.map(v => { const s = S[v]; return `<tr><td>${vlabel(v)}</td><td class="num" style="white-space:nowrap"><b>${pct(s.pass_rate)}</b><span class="bar"><i style="width:${s.pass_rate * 100}%;background:${color(s.model)}"></i></span></td><td class="num">${pct(s.det_pass_rate)}</td><td class="num">${pct(s.judge_pass_rate)}</td>${dims.map(d => `<td class="num">${s.judge_means[d] == null ? '–' : s.judge_means[d].toFixed(2)}</td>`).join('')}<td class="num">${ms(s.p50_ms)}</td><td class="num">${ms(s.p95_ms)}</td><td class="num">${s.input_tokens.toLocaleString('en-US')} / ${s.output_tokens.toLocaleString('en-US')}</td><td class="num">${usd(s.cost_usd)}</td><td class="num">${s.critical_failures}</td></tr>`; }).join('') + '</tbody>';
+
+// dumbbell small multiples
+const tip = $('#tip');
+const showTip = (e, html) => { tip.innerHTML = html; tip.style.opacity = 1; tip.style.left = Math.min(e.clientX + 14, innerWidth - 300) + 'px'; tip.style.top = (e.clientY + 14) + 'px'; };
+const hideTip = () => tip.style.opacity = 0;
+$('#legend').innerHTML = D.models.map(m => `<span><i class="swatch" style="background:${color(m)}"></i>${esc(m)}</span>`).join('') +
+  `<span><svg width="14" height="14"><circle cx="7" cy="7" r="5" fill="none" stroke="var(--text-secondary)" stroke-width="2"/></svg>${esc(D.prompts[0])}</span>` +
+  `<span><svg width="14" height="14"><circle cx="7" cy="7" r="5" fill="var(--text-secondary)"/></svg>${esc(D.prompts[D.prompts.length - 1])}</span>`;
+const [P1, P2] = [D.prompts[0], D.prompts[D.prompts.length - 1]];
+const panels = [{title: 'All tasks', ds: null}, ...DATASETS.map(d => ({title: d, ds: d}))];
+const rate = (v, ds) => { const rows = R.filter(r => r.variant === v && (!ds || r.dataset === ds)); return {r: rows.length ? rows.filter(r => r.passed).length / rows.length : 0, n: rows.length, p: rows.filter(r => r.passed).length}; };
+$('#charts').innerHTML = panels.map((p, i) => `<div class="card panel"><h3>${esc(p.title)}</h3><div class="hint">${p.ds ? R.filter(r => r.dataset === p.ds && r.variant === V[0]).length + ' cases' : nCases + ' cases'}</div><svg id="ch${i}" width="100%" height="${36 + D.models.length * 34}" role="img" aria-label="Pass rate by model, ${esc(p.title)}"></svg></div>`).join('');
+panels.forEach((p, i) => {
+  const svg = $('#ch' + i), W = svg.getBoundingClientRect().width || 560, L = 150, Rm = 92, plotW = W - L - Rm;
+  const x = v => L + v * plotW;
+  let g = '';
+  [0, .25, .5, .75, 1].forEach(t => { g += `<line x1="${x(t)}" x2="${x(t)}" y1="6" y2="${10 + D.models.length * 34}" stroke="var(--line)" stroke-width="1"/><text x="${x(t)}" y="${24 + D.models.length * 34}" font-size="10.5" text-anchor="middle" fill="var(--text-faint)">${t * 100}%</text>`; });
+  D.models.forEach((m, j) => {
+    const y = 24 + j * 34, a = rate(`${m}@${P1}`, p.ds), b = rate(`${m}@${P2}`, p.ds);
+    g += `<text x="${L - 12}" y="${y + 4}" font-size="12" text-anchor="end" fill="var(--text-primary)">${esc(m)}</text>`;
+    g += `<line x1="${x(a.r)}" x2="${x(b.r)}" y1="${y}" y2="${y}" stroke="${color(m)}" stroke-width="2" stroke-linecap="round"/>`;
+    g += `<circle class="dot" data-t="${esc(m)} @ ${esc(P1)}: ${a.p}/${a.n} passed (${pct(a.r)})" cx="${x(a.r)}" cy="${y}" r="6" fill="var(--surface-1)" stroke="${color(m)}" stroke-width="2"/>`;
+    g += `<circle class="dot" data-t="${esc(m)} @ ${esc(P2)}: ${b.p}/${b.n} passed (${pct(b.r)})" cx="${x(b.r)}" cy="${y}" r="6" fill="${color(m)}" stroke="var(--surface-1)" stroke-width="2"/>`;
+    const d = b.r - a.r;
+    g += `<text x="${W - Rm + 10}" y="${y + 4}" font-size="11.5" font-family="var(--mono)" fill="${d > 0 ? 'var(--good-text)' : d < 0 ? 'var(--critical-text)' : 'var(--text-secondary)'}">${d > 0 ? '▲' : d < 0 ? '▼' : '='} ${(Math.abs(d) * 100).toFixed(0)} pp</text>`;
+  });
+  svg.innerHTML = g;
+  svg.querySelectorAll('.dot').forEach(c => { c.style.cursor = 'default'; c.addEventListener('mousemove', e => showTip(e, esc(c.dataset.t))); c.addEventListener('mouseleave', hideTip); });
+});
+
+// diffs
+const statusOf = {};
+D.diffs.forEach(d => d.cases.forEach(c => { (statusOf[c.dataset + '/' + c.case_id] ||= []).push(c.status); }));
+$('#diffs').innerHTML = D.diffs.map(d => {
+  const c = d.counts, model = d.baseline.split('@')[0];
+  const chips = st => d.cases.filter(x => x.status === st).map(x => `<span class="chip st-${st === 'fixed' ? 'fixed' : 'regressed'}" data-key="${esc(x.dataset + '/' + x.case_id)}" title="${esc(x.dataset)}">${st === 'fixed' ? '✓' : '✗'} ${esc(x.case_id)}${x.critical ? ' · critical' : ''}</span>`).join('') || '<span style="color:var(--text-faint);font-size:12px">none</span>';
+  const row = (k, f) => `<tr><td>${k}</td><td class="num">${f(d.baseline_summary)}</td><td class="num">${f(d.candidate_summary)}</td></tr>`;
+  return `<div class="card diff"><div class="title"><span class="swatch" style="background:${color(model)}"></span>${esc(model)}</div>
+  <div style="font-size:12px;color:var(--text-faint)">${esc(d.baseline.split('@')[1])} → ${esc(d.candidate.split('@')[1])}</div>
+  <div class="counts"><div class="count st-fixed"><b>${c.fixed || 0}</b><span>✓ fixed</span></div><div class="count st-regressed"><b>${c.regressed || 0}</b><span>✗ regressed</span></div><div class="count st-pass"><b>${c.unchanged_pass || 0}</b><span>= still pass</span></div><div class="count st-fail"><b>${c.unchanged_fail || 0}</b><span>= still fail</span></div></div>
+  <table class="mini"><tr><th></th><th class="num">baseline</th><th class="num">candidate</th></tr>${row('pass rate', s => pct(s.pass_rate))}${row('p50 / p95 ms', s => ms(s.p50_ms) + ' / ' + ms(s.p95_ms))}${row('cost', s => usd(s.cost_usd))}${row('critical failures', s => s.critical_failures)}</table>
+  <div style="margin-top:10px;font-size:12px;color:var(--text-secondary)">Fixed</div><div class="chips">${chips('fixed')}</div>
+  <div style="margin-top:8px;font-size:12px;color:var(--text-secondary)">Regressed</div><div class="chips">${chips('regressed')}</div></div>`;
+}).join('');
+document.querySelectorAll('.chip[data-key]').forEach(ch => ch.onclick = () => openCase(ch.dataset.key, true));
+
+// case explorer
+$('#f-ds').innerHTML = `<option value="">All datasets</option>` + DATASETS.map(d => `<option>${esc(d)}</option>`).join('');
+const open = new Set();
+function caseText(k) { const c = D.cases[k] || {}; return (k + ' ' + (c.category || '') + ' ' + Object.values(c.input || {}).join(' ')).toLowerCase(); }
+function renderMatrix() {
+  const ds = $('#f-ds').value, st = $('#f-status').value, q = $('#f-q').value.trim().toLowerCase();
+  const keys = caseKeys.filter(k => {
+    const [d] = k.split('/'), rows = Object.values(byKey[k]);
+    if (ds && d !== ds) return false;
+    if (st === 'anyfail' && rows.every(r => r.passed)) return false;
+    if (st === 'allpass' && !rows.every(r => r.passed)) return false;
+    if ((st === 'regressed' || st === 'fixed') && !(statusOf[k] || []).includes(st)) return false;
+    return !q || caseText(k).includes(q);
+  });
+  $('#f-count').textContent = `${keys.length} of ${caseKeys.length} cases`;
+  let html = `<thead><tr><th>Case</th><th>Lang</th>${V.map(v => { const [m, p] = v.split('@'); return `<th class="vhead"><span class="swatch" style="background:${color(m)}"></span>${esc(m)}<span class="pv">${esc(p)}</span></th>`; }).join('')}</tr></thead><tbody>`;
+  keys.forEach(k => {
+    const c = D.cases[k] || {}, [d, id] = k.split('/');
+    html += `<tr class="case-row${open.has(k) ? ' open' : ''}" data-key="${esc(k)}"><td><span class="variant">${esc(id)}</span> <span style="color:var(--text-faint);font-size:11.5px">${esc(d)}</span><div style="font-size:12px;color:var(--text-secondary)">${esc(c.category || byKey[k][V[0]]?.category)}</div></td><td><span class="lang">${esc(c.language || byKey[k][V[0]]?.language)}</span></td>` +
+      V.map(v => { const r = byKey[k][v]; if (!r) return '<td class="cell">–</td>'; return `<td class="cell"><span class="res ${r.passed ? 'ok' : 'no'}" title="${r.passed ? 'pass' : 'fail'}">${r.passed ? '✓ pass' : '✗ fail'}</span></td>`; }).join('') + '</tr>';
+    if (open.has(k)) html += `<tr class="detail"><td colspan="${2 + V.length}">${detail(k)}</td></tr>`;
+  });
+  $('#matrix').innerHTML = html + '</tbody>';
+  document.querySelectorAll('tr.case-row').forEach(tr => tr.onclick = () => { const k = tr.dataset.key; open.has(k) ? open.delete(k) : open.add(k); renderMatrix(); });
+  document.querySelectorAll('.tab').forEach(t => t.onclick = e => { e.stopPropagation(); activeTab[t.dataset.key] = t.dataset.v; renderMatrix(); });
+}
+const activeTab = {};
+function detail(k) {
+  const c = D.cases[k] || {};
+  const inputs = Object.entries(c.input || {}).map(([kk, v]) => `<div class="k">${esc(kk)}</div><div class="v">${esc(v)}</div>`).join('');
+  const left = `<div class="kv">${inputs}${c.retrieved && c.retrieved.length ? `<div class="k">retrieved documents</div><div class="v">${c.retrieved.map(esc).join(', ')}</div>` : ''}<div class="k">reviewer notes (what a correct answer does)</div><div class="v">${esc(c.reference)}</div>${c.tags && c.tags.length ? `<div class="k">tags</div><div class="v">${c.tags.map(esc).join(' · ')}</div>` : ''}</div>`;
+  const v = activeTab[k] || V.find(x => byKey[k][x] && !byKey[k][x].passed) || V[0];
+  const tabs = V.map(x => { const r = byKey[k][x]; return `<button class="tab${x === v ? ' active' : ''}" data-key="${esc(k)}" data-v="${esc(x)}">${r && r.passed ? '✓' : '✗'} ${esc(x)}</button>`; }).join('');
+  const r = byKey[k][v];
+  let body = '';
+  if (r) {
+    body += `<div style="font-size:12px;color:var(--text-secondary)">latency ${ms(r.latency_ms)} ms · tokens ${r.input_tokens} / ${r.output_tokens} · ${usd(r.cost_usd)}${r.error ? ` · <b style="color:var(--critical-text)">${esc(r.error)}</b>` : ''}</div>`;
+    body += `<pre class="out">${esc(r.output || '(no output)')}</pre>`;
+    body += `<div class="k" style="font:600 11px var(--mono);color:var(--text-faint);text-transform:uppercase">Deterministic checks</div><table class="checks">` + r.checks.map(ch => `<tr><td style="width:70px"><span class="res ${ch.passed ? 'ok' : 'no'}">${ch.passed ? '✓ pass' : '✗ fail'}</span></td><td class="variant">${esc(ch.name)}${ch.critical ? '<span class="crit">critical</span>' : ''}</td><td style="color:var(--text-secondary)">${esc(ch.detail)}</td></tr>`).join('') + '</table>';
+    const j = r.judge;
+    if (j) {
+      body += `<div class="k" style="font:600 11px var(--mono);color:var(--text-faint);text-transform:uppercase;margin-top:12px">LLM judge · <span class="res ${j.passed ? 'ok' : 'no'}">${j.passed ? '✓ pass' : '✗ fail'}</span></div>`;
+      body += j.error ? `<div class="ded">${esc(j.error)}</div>` : `<div class="scores">${dims.map(d => `<span class="score">${d.replace('_', ' ')} <b>${j.scores[d] ?? '–'}</b>/5</span>`).join('')}</div>` + ((j.deductions || []).map(x => `<div class="ded"><b>${esc(x.dimension)}</b> — ${esc(x.reason)}</div>`).join('') || '<div class="ded" style="color:var(--text-faint)">No deductions.</div>');
+    }
+  }
+  return `<div class="detail-inner">${left}<div><div class="tabs">${tabs}</div><div class="tabbody">${body}</div></div></div>`;
+}
+function openCase(k, scroll) {
+  $('#f-ds').value = ''; $('#f-status').value = 'all'; $('#f-q').value = ''; open.add(k); renderMatrix();
+  if (scroll) document.querySelector(`tr.case-row[data-key="${CSS.escape(k)}"]`)?.scrollIntoView({behavior: 'smooth', block: 'center'});
+}
+['#f-ds', '#f-status', '#f-q'].forEach(s => $(s).addEventListener('input', renderMatrix));
+renderMatrix();
+
+// method + footer
+$('#method').innerHTML = `
+<div class="card"><h3>Deterministic graders</h3>Every answer must parse as JSON and match the task's JSON Schema (critical). Case-level checks then run on field paths:<ul><li>exact values: answerable, intent, escalate, hand-off</li><li>citations: no invented document IDs, required sources present</li><li>order lines: SKU → quantity and unit, exact; SKUs must exist in the catalog</li><li>required facts and forbidden promises; reply language (zh / en)</li></ul></div>
+<div class="card"><h3>LLM-as-a-judge</h3>${M.judge ? `<b>${esc(M.judge.model)}</b>, from a vendor not under test,` : 'A judge model'} scores accuracy, faithfulness, bilingual quality and completeness (1–5) against the input, context and reviewer notes, and lists deductions. Pass rule, applied in code: every score ≥ 3, accuracy ≥ 4, faithfulness ≥ 4. Disagreements with the rule checks go first into the human-review CSV for calibration.</div>
+<div class="card"><h3>Models and limits</h3><ul>${(M.models || []).map(m => `<li><b>${esc(m.id)}</b> — ${esc(m.model)} ($${m.price_per_mtok.input} / $${m.price_per_mtok.output} per 1M tokens)</li>`).join('')}</ul><ul><li>One run per variant at temperature 0; differences of one or two cases are within run-to-run noise.</li><li>Single judge model, not yet calibrated against a full human review.</li><li>Latency is wall time per API call through one gateway; cached answers keep the latency measured when they were generated.</li></ul></div>`;
+$('#footer').innerHTML = `Generated by the in-house evaluation suite (eval-suite). Sample evaluation set with fictional companies, customers and policies. Costs are the billed cost reported by the API gateway.`;
+})();
+</script>
+</body>
+</html>

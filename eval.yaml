@@ -1,0 +1,56 @@
+# Run configuration. Keys are read from the environment variable named in api_key_env; never put a key here.
+datasets:
+  - datasets/rag_bilingual.yaml
+  - datasets/order_intake.yaml
+  - datasets/bilingual_cx_qa.yaml
+
+prompts:
+  - prompts/v1_baseline.yaml
+  - prompts/v2_improved.yaml
+
+# Models under test: three vendors (DeepSeek, Alibaba Qwen, Mistral) through OpenRouter's
+# OpenAI-compatible endpoint. Switch `provider` to anthropic / gemini (and the key variable) to call
+# a vendor API directly. Prices are USD per 1M tokens, used only when the provider does not report
+# the billed cost (OpenRouter does). Reasoning is off: these are latency-sensitive production calls.
+models:
+  - id: deepseek-v4.1-flash
+    provider: openai_compatible
+    model: deepseek/deepseek-v4.1-flash
+    base_url: https://openrouter.ai/api/v1
+    api_key_env: OPENROUTER_API_KEY
+    price_per_mtok: {input: 0.05, output: 0.48}
+    params: {temperature: 0, max_tokens: 900, reasoning: {enabled: false}}
+  - id: qwen3.8-flash
+    provider: openai_compatible
+    model: qwen/qwen3.8-flash
+    base_url: https://openrouter.ai/api/v1
+    api_key_env: OPENROUTER_API_KEY
+    price_per_mtok: {input: 0.15, output: 0.47}
+    params: {temperature: 0, max_tokens: 900, reasoning: {enabled: false}}
+  - id: mistral-small-2603
+    provider: openai_compatible
+    model: mistralai/mistral-small-2603
+    base_url: https://openrouter.ai/api/v1
+    api_key_env: OPENROUTER_API_KEY
+    price_per_mtok: {input: 0.15, output: 0.60}
+    params: {temperature: 0, max_tokens: 900}
+
+# The judge comes from a fourth vendor (Moonshot), so no model grades its own family.
+judge:
+  id: kimi-k2.5-judge
+  provider: openai_compatible
+  model: moonshotai/kimi-k2.5
+  base_url: https://openrouter.ai/api/v1
+  api_key_env: OPENROUTER_API_KEY
+  price_per_mtok: {input: 0.60, output: 3.00}
+  params: {temperature: 0, max_tokens: 900, reasoning: {enabled: false}}
+
+concurrency: 8
+cache_dir: .cache
+review_sample_size: 24
+
+# Pairs shown in the HTML report's regression section (baseline -> candidate).
+comparisons:
+  - {baseline: deepseek-v4.1-flash@v1_baseline, candidate: deepseek-v4.1-flash@v2_improved}
+  - {baseline: qwen3.8-flash@v1_baseline, candidate: qwen3.8-flash@v2_improved}
+  - {baseline: mistral-small-2603@v1_baseline, candidate: mistral-small-2603@v2_improved}

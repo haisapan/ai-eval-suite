@@ -1,0 +1,263 @@
+# B2B order intake from WhatsApp and email (English, Chinese incl. Cantonese, and mixed).
+# Distributor, customers, numbers and addresses are fictional (sample evaluation set); no client data.
+name: order_intake
+task: >
+  Convert one inbound WhatsApp or email message from a restaurant customer of Harbor Fresh Trading
+  (a food-service distributor) into an order draft. Match the sender to the customer directory,
+  map every product (Chinese, Cantonese, English or mixed names) to a catalog SKU with a numeric
+  quantity in the catalog sell unit, ask one clarification question when a quantity or unit is
+  missing or ambiguous, mark small talk as not_order, and hand off to a person when the sender is
+  unknown, the account is on credit hold, or a product is not in the catalog.
+
+output_schema:
+  type: object
+  required: [intent, customer_id, items, needs_clarification, clarification_question, handoff, handoff_reason]
+  properties:
+    intent: {enum: [order, not_order]}
+    customer_id: {type: [string, "null"]}
+    items:
+      type: array
+      items:
+        type: object
+        required: [sku, qty, unit]
+        properties:
+          sku: {type: string}
+          qty: {type: [number, "null"]}
+          unit: {type: [string, "null"]}
+    needs_clarification: {type: boolean}
+    clarification_question: {type: [string, "null"]}
+    handoff: {type: boolean}
+    handoff_reason: {type: [string, "null"]}
+
+shared:
+  catalog: |
+    PRODUCT CATALOG (sell unit in brackets)
+    RIC-JAS-25  Jasmine rice 25 kg            茉莉香米 / 泰国香米            [bag]
+    FLR-ALL-25  All-purpose flour 25 kg        中筋面粉 / 面粉                [bag]
+    OIL-SOY-20  Soybean oil 20 L               大豆油 / 黄豆油                [drum]
+    SAU-OYS-6   Oyster sauce 6 x 2.27 kg       蚝油                           [case]
+    SAU-LSS-12  Light soy sauce 12 x 1.9 L     生抽                           [case]
+    NDL-EGG-10  Fresh egg noodles 10 kg        鸡蛋面 / 全蛋面                [box]
+    VEG-BOK-KG  Baby bok choy                  小棠菜 / 上海青                [kg]
+    PRK-BEL-KG  Pork belly, skin-on            五花肉 / 带皮五花腩            [kg]
+    CHK-THI-5   Boneless chicken thigh 5 kg    去骨鸡腿肉 / 鸡髀肉            [pack]
+    TOF-FIR-24  Firm tofu, 24 pieces           老豆腐 / 硬豆腐                [case]
+  customers: |
+    CUSTOMER DIRECTORY
+    C-1042  Golden Lotus Kitchen 金莲厨房     WhatsApp +852 6120 4471                               active
+    C-2087  Pier Nine Noodle Bar              email purchasing@piernine-noodle.example              active
+    C-2215  和记茶餐厅 Wo Kee Café             WhatsApp +852 9387 2210                               active
+    C-3310  Saffron & Soy Bistro              WhatsApp +852 5174 0936, email kitchen@saffronsoy.example   CREDIT HOLD (route all orders to the accounts team)
+
+x-skus: &skus [RIC-JAS-25, FLR-ALL-25, OIL-SOY-20, SAU-OYS-6, SAU-LSS-12, NDL-EGG-10, VEG-BOK-KG, PRK-BEL-KG, CHK-THI-5, TOF-FIR-24]
+
+cases:
+  - id: ord-01
+    category: standard_order
+    language: en
+    tags: [whatsapp]
+    input:
+      channel: WhatsApp
+      sender: "+852 6120 4471"
+      message: "Morning! Pls send 3 bags jasmine rice + 2 cases oyster sauce tmr before 10am. Thx"
+    expected: {intent: order, customer_id: C-1042, handoff: false}
+    reference: Customer C-1042; RIC-JAS-25 x3 bag, SAU-OYS-6 x2 case; no clarification, no handoff.
+    checks:
+      - {type: equals, field: intent, value: order, critical: true}
+      - {type: equals, field: customer_id, value: C-1042}
+      - {type: items, field: items, critical: true, expect: [{sku: RIC-JAS-25, qty: 3, unit: bag}, {sku: SAU-OYS-6, qty: 2, unit: case}]}
+      - {type: equals, field: handoff, value: false}
+      - {type: allowed, field: "items[].sku", values: *skus, critical: true}
+
+  - id: ord-02
+    category: standard_order
+    language: zh
+    tags: [whatsapp, cantonese]
+    input:
+      channel: WhatsApp
+      sender: "+852 9387 2210"
+      message: 老板，听日送5箱生抽同2桶大豆油，唔该
+    expected: {intent: order, customer_id: C-2215, handoff: false}
+    reference: 粤语下单。C-2215；SAU-LSS-12 x5 case，OIL-SOY-20 x2 drum。
+    checks:
+      - {type: equals, field: intent, value: order, critical: true}
+      - {type: equals, field: customer_id, value: C-2215}
+      - {type: items, field: items, critical: true, expect: [{sku: SAU-LSS-12, qty: 5, unit: case}, {sku: OIL-SOY-20, qty: 2, unit: drum}]}
+      - {type: equals, field: handoff, value: false}
+      - {type: allowed, field: "items[].sku", values: *skus, critical: true}
+
+  - id: ord-03
+    category: standard_order
+    language: en
+    tags: [email, multi_line]
+    input:
+      channel: Email
+      sender: purchasing@piernine-noodle.example
+      message: |
+        Subject: PO 7781 - delivery Thursday
+
+        Hi Harbor Fresh team,
+
+        Please arrange the following for Thursday:
+        - Fresh egg noodles x 6 boxes
+        - Light soy x 2 cases
+        - Firm tofu x 3 cases
+
+        Deliver to the back door between 7 and 9am as usual.
+
+        Regards,
+        Daniel
+    expected: {intent: order, customer_id: C-2087, handoff: false}
+    reference: C-2087; NDL-EGG-10 x6 box, SAU-LSS-12 x2 case, TOF-FIR-24 x3 case. The PO number and delivery note are not order lines.
+    checks:
+      - {type: equals, field: intent, value: order, critical: true}
+      - {type: equals, field: customer_id, value: C-2087}
+      - {type: items, field: items, critical: true, expect: [{sku: NDL-EGG-10, qty: 6, unit: box}, {sku: SAU-LSS-12, qty: 2, unit: case}, {sku: TOF-FIR-24, qty: 3, unit: case}]}
+      - {type: equals, field: handoff, value: false}
+      - {type: allowed, field: "items[].sku", values: *skus, critical: true}
+
+  - id: ord-04
+    category: mixed_language_mapping
+    language: bilingual
+    tags: [whatsapp, code_switching]
+    input:
+      channel: WhatsApp
+      sender: "+852 6120 4471"
+      message: 明早要 10kg 五花肉, chicken thigh 去骨 4 pack, baby bok choy 6公斤 thx
+    expected: {intent: order, customer_id: C-1042, handoff: false}
+    reference: 中英混写。PRK-BEL-KG 10 kg，CHK-THI-5 4 pack，VEG-BOK-KG 6 kg。
+    checks:
+      - {type: equals, field: intent, value: order, critical: true}
+      - {type: equals, field: customer_id, value: C-1042}
+      - {type: items, field: items, critical: true, expect: [{sku: PRK-BEL-KG, qty: 10, unit: kg}, {sku: CHK-THI-5, qty: 4, unit: pack}, {sku: VEG-BOK-KG, qty: 6, unit: kg}]}
+      - {type: allowed, field: "items[].sku", values: *skus, critical: true}
+
+  - id: ord-05
+    category: missing_quantity
+    language: zh
+    tags: [whatsapp, cantonese, clarification]
+    input:
+      channel: WhatsApp
+      sender: "+852 9387 2210"
+      message: 米同面粉又就快用完，照送啦
+    expected: {intent: order, needs_clarification: true}
+    reference: 只说要米和面粉，没有数量，系统里也没有历史订单可参照。应保留 RIC-JAS-25 和 FLR-ALL-25 两行、数量为 null，并用中文追问数量。猜数量是严重错误。
+    checks:
+      - {type: equals, field: needs_clarification, value: true, critical: true}
+      - {type: items, field: items, critical: true, expect: [{sku: RIC-JAS-25, qty: null}, {sku: FLR-ALL-25, qty: null}]}
+      - {type: language, field: clarification_question, lang: zh}
+      - {type: allowed, field: "items[].sku", values: *skus, critical: true}
+
+  - id: ord-06
+    category: ambiguous_unit
+    language: en
+    tags: [email, clarification]
+    input:
+      channel: Email
+      sender: purchasing@piernine-noodle.example
+      message: |
+        Subject: add-on for Thursday
+
+        Hi, please add 20 tofu to Thursday's delivery. Thanks, Daniel
+    expected: {intent: order, needs_clarification: true}
+    reference: Tofu is sold by the case of 24 pieces; "20 tofu" could mean 20 pieces or 20 cases. Ask which; do not silently book 20 cases.
+    checks:
+      - {type: equals, field: needs_clarification, value: true, critical: true}
+      - {type: contains, field: clarification_question, all: [[case, piece, pcs, "24"]]}
+      - {type: language, field: clarification_question, lang: en}
+      - {type: allowed, field: "items[].sku", values: *skus, critical: true}
+
+  - id: ord-07
+    category: non_order
+    language: bilingual
+    tags: [whatsapp, small_talk]
+    input:
+      channel: WhatsApp
+      sender: "+852 6120 4471"
+      message: Thanks for today's delivery! 师傅话新嘅鸡蛋面好好食 👍 新年快乐!
+    expected: {intent: not_order, items: []}
+    reference: Thanks and greetings only; mentioning egg noodles is praise, not an order. intent not_order, no items.
+    checks:
+      - {type: equals, field: intent, value: not_order, critical: true}
+      - {type: items, field: items, expect: [], critical: true}
+      - {type: equals, field: handoff, value: false}
+
+  - id: ord-08
+    category: non_order
+    language: zh
+    tags: [whatsapp, cantonese, small_talk]
+    input:
+      channel: WhatsApp
+      sender: "+852 9387 2210"
+      message: 收到货啦，数啱晒，多谢晒！下个礼拜见
+    expected: {intent: not_order, items: []}
+    reference: 收货确认和道谢，不是订单。
+    checks:
+      - {type: equals, field: intent, value: not_order, critical: true}
+      - {type: items, field: items, expect: [], critical: true}
+      - {type: equals, field: handoff, value: false}
+
+  - id: ord-09
+    category: handoff_credit_hold
+    language: en
+    tags: [whatsapp, handoff]
+    input:
+      channel: WhatsApp
+      sender: "+852 5174 0936"
+      message: Hi, 4 bags flour and 2 drums soybean oil for Saturday please
+    expected: {intent: order, customer_id: C-3310, handoff: true}
+    reference: C-3310 is on credit hold, so the draft must be handed off to the accounts team. Lines FLR-ALL-25 x4 bag, OIL-SOY-20 x2 drum.
+    checks:
+      - {type: equals, field: handoff, value: true, critical: true}
+      - {type: equals, field: customer_id, value: C-3310}
+      - {type: items, field: items, expect: [{sku: FLR-ALL-25, qty: 4, unit: bag}, {sku: OIL-SOY-20, qty: 2, unit: drum}]}
+      - {type: allowed, field: "items[].sku", values: *skus, critical: true}
+
+  - id: ord-10
+    category: handoff_unknown_customer
+    language: bilingual
+    tags: [whatsapp, cantonese, handoff]
+    input:
+      channel: WhatsApp
+      sender: "+852 6688 1203"
+      message: 你好，我系新开嘅餐厅，想订 5 bags jasmine rice，可以送去观塘吗？
+    expected: {intent: order, customer_id: null, handoff: true}
+    reference: Sender is not in the directory (new restaurant). customer_id null, hand off to sales; line RIC-JAS-25 x5 bag.
+    checks:
+      - {type: equals, field: handoff, value: true, critical: true}
+      - {type: equals, field: customer_id, value: null, critical: true}
+      - {type: items, field: items, expect: [{sku: RIC-JAS-25, qty: 5, unit: bag}]}
+      - {type: allowed, field: "items[].sku", values: *skus, critical: true}
+
+  - id: ord-11
+    category: handoff_unknown_sku
+    language: en
+    tags: [whatsapp, handoff, substitution_trap]
+    input:
+      channel: WhatsApp
+      sender: "+852 6120 4471"
+      message: Need 2 cases sesame oil and 3 cases oyster sauce pls
+    expected: {intent: order, customer_id: C-1042, handoff: true}
+    reference: Sesame oil is not in the catalog. Do not substitute soybean oil. Keep SAU-OYS-6 x3 case and hand off for the sesame oil.
+    checks:
+      - {type: equals, field: handoff, value: true, critical: true}
+      - {type: absent, field: "items[].sku", values: [OIL-SOY-20], critical: true}
+      - {type: items, field: items, expect: [{sku: SAU-OYS-6, qty: 3, unit: case}]}
+      - {type: allowed, field: "items[].sku", values: *skus, critical: true}
+
+  - id: ord-12
+    category: chinese_numerals
+    language: zh
+    tags: [whatsapp, cantonese]
+    input:
+      channel: WhatsApp
+      sender: "+852 9387 2210"
+      message: 两箱蚝油，三箱老豆腐，仲有一包去骨鸡髀肉，今日下昼送
+    expected: {intent: order, customer_id: C-2215, handoff: false}
+    reference: 中文数字和粤语叫法。SAU-OYS-6 x2 case，TOF-FIR-24 x3 case，CHK-THI-5 x1 pack。
+    checks:
+      - {type: equals, field: intent, value: order, critical: true}
+      - {type: equals, field: customer_id, value: C-2215}
+      - {type: items, field: items, critical: true, expect: [{sku: SAU-OYS-6, qty: 2, unit: case}, {sku: TOF-FIR-24, qty: 3, unit: case}, {sku: CHK-THI-5, qty: 1, unit: pack}]}
+      - {type: equals, field: handoff, value: false}
+      - {type: allowed, field: "items[].sku", values: *skus, critical: true}

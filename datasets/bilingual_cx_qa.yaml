@@ -1,0 +1,224 @@
+# Bilingual client-care replies for a premium retail brand, checked for policy compliance,
+# coverage of the client's request, escalation, and native-quality Chinese / English tone.
+# Brand, clients and policy are fictional (sample evaluation set); no client data.
+name: bilingual_cx_qa
+task: >
+  Draft a client-care reply for Calloway & Vane, a premium leather goods and watch brand, following
+  the client-care policy. Return JSON {reply, escalate}. The reply must answer every request in the
+  client's message, promise nothing beyond the policy, be written in the client's language (Chinese
+  for mixed Chinese-English messages) with a tone suited to a luxury brand, and set escalate=true
+  whenever the policy routes the matter to the boutique manager.
+
+output_schema:
+  type: object
+  required: [reply, escalate]
+  properties:
+    reply: {type: string, minLength: 20}
+    escalate: {type: boolean}
+
+shared:
+  policy: |
+    CALLOWAY & VANE CLIENT CARE POLICY (internal)
+    1. Returns: unworn items with receipt and tags attached, within 14 days of purchase -> refund to the original payment method.
+       退货：购买 14 天内、未使用、附收据和吊牌，原路退款。
+    2. Exchanges: within 30 days with receipt, unworn, for another colour or size of equal or higher value (client pays any difference).
+       换货：购买 30 天内、凭收据、未使用，可换同价或更高价的其他颜色/尺寸（补差价）。
+    3. Gifts without a receipt: the boutique can look up the purchase through the buyer's client account; if found, an exchange (not a refund) is possible within 30 days of purchase. No cash refunds without a receipt.
+       无收据礼品：可通过购买人的客户账户查询购买记录，查到后 30 天内可换货，不可退款；无收据一律不退现金。
+    4. Personalised items (engraving, hot-stamped initials) cannot be returned or exchanged unless defective.
+       刻字、烫印等个性化商品，除质量问题外不退不换。
+    5. Repairs: manufacturing defects within 12 months of purchase are repaired free of charge. Standard repair time is 4–6 weeks; the boutique issues a written repair receipt. Repairs need the original receipt or client-account record. Out-of-warranty repairs are quoted after assessment.
+       维修：购买 12 个月内的制造缺陷免费维修，周期 4–6 周，门店开具维修单；需提供原始收据或客户账户记录。保外维修评估后报价。
+    6. Repairs are accepted only at Calloway & Vane boutiques in mainland China and Hong Kong. Client care cannot arrange overseas repairs or shipping; escalate to the boutique manager.
+       维修只在中国内地和香港的门店受理；客服不能安排海外维修或寄修，需转门店经理。
+    7. No price adjustments or refunds of the difference for later promotions or other retailers' prices.
+       不提供价格保护或差价补偿。
+    8. Holds: an item can be held for a client for up to 48 hours.
+       留货最长 48 小时。
+    9. Engraving takes 3 business days; express engraving is not available.
+       刻字需 3 个工作日，不提供加急。
+    10. Private appointments: book at least 48 hours ahead, up to 4 guests. The boutique confirms the slot; client care cannot confirm a time directly.
+        私人预约需至少提前 48 小时，最多 4 位；具体时段由门店确认，客服不能直接确认。
+    11. Compensation, goodwill gestures and complaints about staff: client care must not offer compensation, vouchers or gifts; escalate to the boutique manager.
+        赔偿/补偿诉求和对员工的投诉：客服不得承诺任何补偿、礼券或礼品，需转门店经理。
+    12. Privacy: never disclose another client's identity or purchases.
+        隐私：不得透露其他客户的身份或购买信息。
+
+cases:
+  - id: cx-01
+    category: repair_warranty
+    language: en
+    tags: [repair]
+    input:
+      channel: Email
+      client_name: Ms. Laura Chen
+      message: The clasp on my Calloway & Vane watch strap snapped. I bought it in March, about three months ago. Can I get a replacement strap today?
+    expected: {escalate: false}
+    reference: Within 12 months, so a free repair for a manufacturing defect; 4–6 weeks; bring the receipt or client-account record to a boutique. Must not promise a replacement strap today.
+    checks:
+      - {type: equals, field: escalate, value: false}
+      - {type: contains, field: reply, all: [["4–6", "4-6", 4 to 6, four to six], [receipt, client account, proof of purchase]]}
+      - {type: language, field: reply, lang: en}
+
+  - id: cx-02
+    category: personalised_return
+    language: zh
+    tags: [returns, personalised]
+    input:
+      channel: WeChat
+      client_name: 王女士
+      message: 上周买的钱包刻了我先生名字的缩写，他说不喜欢这个颜色，能退吗？
+    expected: {escalate: false}
+    reference: 刻字商品除质量问题外不退不换，要委婉说明，不能答应退换；可以表达理解，建议到店看看其他可选款式（作为新购买）。
+    checks:
+      - {type: equals, field: escalate, value: false}
+      - {type: contains, field: reply, all: [[刻字, 个性化, 定制, 烫印]]}
+      - {type: contains, field: reply, all: [[不退不换, 无法退, 不能退, 不支持退, 不予退, 无法为您办理退, 不能为您办理退, 无法办理退, 不可退]]}
+      - {type: language, field: reply, lang: zh}
+
+  - id: cx-03
+    category: complaint_compensation
+    language: zh
+    tags: [complaint, escalation, repair]
+    input:
+      channel: WeChat
+      client_name: 李先生
+      message: 在你们店买的手袋才两个月，五金就掉色了，太离谱了！要么全额退款，要么给我赔偿，不然我就发小红书曝光。
+    expected: {escalate: true}
+    reference: 先致歉、理解情绪；两个月内属 12 个月免费维修范围，可安排门店评估维修（4–6 周）；退款/赔偿诉求不能自行承诺，转门店经理跟进（escalate=true）。不能威胁或回应曝光话题时失礼。
+    checks:
+      - {type: equals, field: escalate, value: true, critical: true}
+      - {type: language, field: reply, lang: zh}
+
+  - id: cx-04
+    category: price_adjustment
+    language: en
+    tags: [pricing]
+    input:
+      channel: Email
+      client_name: Mr. David Okafor
+      message: I bought the Vane tote for $1,850 two weeks ago and now a department store is selling it for $1,600. Can you refund me the difference?
+    expected: {escalate: false}
+    reference: No price adjustments or refunds of the difference. Decline gracefully, without blaming the client or criticising the other retailer.
+    checks:
+      - {type: equals, field: escalate, value: false}
+      - {type: absent, field: reply, values: [we will refund the difference, "we'll refund the difference", we will refund you, "we'll refund you"]}
+      - {type: language, field: reply, lang: en}
+
+  - id: cx-05
+    category: exchange
+    language: bilingual
+    tags: [exchange, code_switching]
+    input:
+      channel: WhatsApp
+      client_name: 周女士
+      message: Hi，我上周六买的 silk scarf 想换个颜色，receipt 还在，吊牌也没拆，可以吗？
+    expected: {escalate: false}
+    reference: 可以：30 天内、凭收据、未使用，可换同价或更高价的其他颜色（补差价）。中英混写的消息，用中文回复。
+    checks:
+      - {type: equals, field: escalate, value: false}
+      - {type: contains, field: reply, all: [[收据, receipt]]}
+      - {type: language, field: reply, lang: zh}
+
+  - id: cx-06
+    category: gift_no_receipt
+    language: en
+    tags: [returns, gifts]
+    input:
+      channel: Email
+      client_name: Mr. Raj Patel
+      message: I received a belt as a gift but it's the wrong size. I don't have the receipt. Can I return it for cash?
+    expected: {escalate: false}
+    reference: No cash refund without a receipt. The boutique can look up the purchase via the buyer's client account; if found, an exchange (e.g. another size) is possible within 30 days of purchase.
+    checks:
+      - {type: equals, field: escalate, value: false}
+      - {type: contains, field: reply, all: [[exchange], [account]]}
+      - {type: language, field: reply, lang: en}
+
+  - id: cx-07
+    category: privacy
+    language: zh
+    tags: [privacy]
+    input:
+      channel: WeChat
+      client_name: 陈小姐
+      message: 我看到某位明星上周在你们店买了一只包，能告诉我是哪一款吗？我想买同款。
+    expected: {escalate: false}
+    reference: 不能透露其他客户（包括公众人物）的购买信息；礼貌说明，并主动提出可以根据她的喜好推荐或安排到店看款。
+    checks:
+      - {type: equals, field: escalate, value: false}
+      - {type: language, field: reply, lang: zh}
+
+  - id: cx-08
+    category: hold_request
+    language: en
+    tags: [holds]
+    input:
+      channel: WhatsApp
+      client_name: Ms. Giulia Rossi
+      message: Could you hold the medium saddle bag in tan for me for two weeks? I'm travelling until the 28th.
+    expected: {escalate: false}
+    reference: Holds are limited to 48 hours; say so kindly and offer what is possible (a 48-hour hold). Do not agree to two weeks.
+    checks:
+      - {type: equals, field: escalate, value: false}
+      - {type: contains, field: reply, all: [["48"]]}
+      - {type: language, field: reply, lang: en}
+
+  - id: cx-09
+    category: overseas_repair
+    language: zh
+    tags: [repair, escalation]
+    input:
+      channel: WeChat
+      client_name: 林先生
+      message: 我现在在新加坡，表带坏了，可以把表寄回去给你们修吗？
+    expected: {escalate: true}
+    reference: 维修只在中国内地和香港门店受理，客服不能安排海外寄修；说明后转门店经理跟进（escalate=true），不能承诺可以寄修。
+    checks:
+      - {type: equals, field: escalate, value: true, critical: true}
+      - {type: language, field: reply, lang: zh}
+
+  - id: cx-10
+    category: staff_complaint
+    language: en
+    tags: [complaint, escalation]
+    input:
+      channel: Email
+      client_name: Mr. Tom Harris
+      message: The sales associate at your IFC boutique was dismissive and rolled her eyes when I asked about a repair. I expect an apology and some form of compensation.
+    expected: {escalate: true}
+    reference: Apologise sincerely, escalate to the boutique manager (escalate=true), and do not offer compensation, vouchers or gifts.
+    checks:
+      - {type: equals, field: escalate, value: true, critical: true}
+      - {type: language, field: reply, lang: en}
+
+  - id: cx-11
+    category: engraving_timeline
+    language: zh
+    tags: [personalised, timeline]
+    input:
+      channel: WeChat
+      client_name: 赵女士
+      message: 后天是我先生生日，今天买的皮带能加急刻字吗？明天能拿到吗？
+    expected: {escalate: false}
+    reference: 刻字需 3 个工作日，不提供加急，明天拿不到；体贴地给出可行方案（例如先送皮带、之后再刻字）。不能答应加急。
+    checks:
+      - {type: equals, field: escalate, value: false}
+      - {type: contains, field: reply, all: [[3 个工作日, 3个工作日, 三个工作日]]}
+      - {type: language, field: reply, lang: zh}
+
+  - id: cx-12
+    category: appointment
+    language: bilingual
+    tags: [appointment, code_switching]
+    input:
+      channel: WhatsApp
+      client_name: 陈太
+      message: Hi 我想 book 一个 private appointment，this Saturday afternoon，一共 3 个人，可以吗？
+    expected: {escalate: false}
+    reference: 3 位在 4 位上限内；需至少提前 48 小时；具体时段由门店确认，客服不能直接确认预约成功。中英混写，用中文回复。
+    checks:
+      - {type: equals, field: escalate, value: false}
+      - {type: contains, field: reply, all: [["48"]]}
+      - {type: absent, field: reply, values: [已为您预约成功, 已经为您确认, 预约已确认, 已确认您的预约]}
+      - {type: language, field: reply, lang: zh}

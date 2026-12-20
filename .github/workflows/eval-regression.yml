@@ -1,0 +1,88 @@
+# LLM regression gate. Copy to .github/workflows/eval-regression.yml in the repository that
+# contains the suite, and set SUITE_DIR below to the suite's path in that repository.
+#
+# - Every pull request: unit tests for the loader, graders, diff/gate and report (no API key).
+# - Manual run, or a pull request labelled "llm-eval": real model calls on the golden sets,
+#   regression gate per model (v1_baseline -> v2_improved), HTML report and diff as artifacts.
+#   Needs the repository secret OPENROUTER_API_KEY (or change api_key_env in eval.yaml).
+name: eval-regression
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+  workflow_dispatch:
+    inputs:
+      min_pass_rate:
+        description: "Gate: minimum candidate pass rate (0-1)"
+        default: "0.8"
+
+env:
+  SUITE_DIR: portfolio/projects/ai-eval-suite/suite
+  MIN_PASS_RATE: ${{ github.event.inputs.min_pass_rate || '0.8' }}
+
+concurrency:
+  group: eval-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        working-directory: ${{ env.SUITE_DIR }}
+        run: pip install -e ".[dev]"
+      - name: pytest
+        working-directory: ${{ env.SUITE_DIR }}
+        run: pytest -q
+
+  llm-regression:
+    needs: unit-tests
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      contains(github.event.pull_request.labels.*.name, 'llm-eval')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        working-directory: ${{ env.SUITE_DIR }}
+        run: pip install -e .
+      - name: Run golden sets (all models x prompt versions, with judge)
+        working-directory: ${{ env.SUITE_DIR }}
+        run: eval-suite run --out results/ci
+      - name: Build HTML report
+        if: always()
+        working-directory: ${{ env.SUITE_DIR }}
+        run: eval-suite report --results results/ci --out reports/ci-benchmark-report.html
+      - name: Regression gate per model
+        working-directory: ${{ env.SUITE_DIR }}
+        run: |
+          status=0
+          echo "# LLM regression gate" > reports/ci-regression-diff.md
+          for model in $(python -c "import yaml; print(' '.join(m['id'] for m in yaml.safe_load(open('eval.yaml'))['models']))"); do
+            eval-suite compare --results results/ci \
+              --baseline "$model@v1_baseline" --candidate "$model@v2_improved" \
+              --min-pass-rate "$MIN_PASS_RATE" --markdown "reports/ci-diff-$model.md" || status=1
+            cat "reports/ci-diff-$model.md" >> reports/ci-regression-diff.md
+          done
+          cat reports/ci-regression-diff.md >> "$GITHUB_STEP_SUMMARY"
+          exit $status
+      - name: Upload report, diff and human-review sample
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: llm-eval-report
+          path: |
+            ${{ env.SUITE_DIR }}/reports/ci-*
+            ${{ env.SUITE_DIR }}/results/ci/

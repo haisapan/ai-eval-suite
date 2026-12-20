@@ -1,0 +1,255 @@
+# Bilingual enterprise knowledge-base Q&A with citations.
+# Company and documents are fictional (sample evaluation set); no client data.
+name: rag_bilingual
+task: >
+  Answer an internal staff question for Aurelle Home Appliances using only the retrieved
+  knowledge-base documents. Return JSON {answer, citations, answerable}. Citations are the
+  document IDs actually used. When the documents do not contain the answer, answerable must be
+  false and the answer must say the knowledge base does not cover it instead of guessing.
+
+output_schema:
+  type: object
+  required: [answer, citations, answerable]
+  properties:
+    answer: {type: string, minLength: 1}
+    citations: {type: array, items: {type: string}}
+    answerable: {type: boolean}
+
+documents:
+  - id: KB-RET-01
+    title: 退货与换货政策（零售客户）
+    text: |
+      1. 未拆封商品自签收之日起 7 天内可申请无理由退货，退货运费由客户承担。
+      2. 签收后 15 天内出现非人为质量问题，可申请换货，换货往返运费由公司承担。
+      3. 刻字、定制颜色等定制商品不支持无理由退货。
+      4. 退款在仓库验收后 3–5 个工作日内原路退回。
+  - id: KB-WAR-02
+    title: Warranty Policy
+    text: |
+      Small appliances (air purifiers, kettles, blenders): 2-year limited warranty from the delivery date.
+      Large appliances (refrigerators, washing machines): 3-year whole-unit warranty; the refrigerator compressor is covered for 5 years.
+      A proof of purchase (order number or invoice) is required for every claim.
+      Not covered: commercial use, water damage, and damage caused by unauthorised repair.
+      CarePlus extended warranty adds 2 years to the standard warranty period. It costs ¥399 per unit and must be purchased within 30 days of delivery.
+  - id: KB-SHP-03
+    title: 配送与安装
+    text: |
+      一线城市（北京、上海、广州、深圳）下单后 48 小时内送达；其他城市 3–5 天送达。
+      大家电（冰箱、洗衣机）免费送货上门并免费安装；小家电不提供安装服务。
+      偏远地区每单加收运费 ¥80。
+      如需更改预约的送货或安装时间，请至少提前 24 小时联系客服。
+  - id: KB-B2B-04
+    title: Wholesale Pricing Tiers (Trade Accounts)
+    text: |
+      Tier A: 50–199 units per order, 8% off list price.
+      Tier B: 200–499 units per order, 12% off list price.
+      Tier C: 500 units and above, 15% off list price; requires account manager approval before the order is confirmed.
+      Approved trade accounts pay on net-30 terms. New trade accounts pay 100% before shipment for their first two orders.
+      Samples are sold at 50% of list price, limited to 3 units per SKU per account.
+  - id: KB-TRV-05
+    title: 差旅报销制度
+    text: |
+      国内出差住宿标准：一线城市每晚不超过 ¥650，其他城市每晚不超过 ¥450。
+      出差餐补每天 ¥120，无需提供发票。
+      机票默认经济舱；单程飞行时间超过 6 小时的航班，可申请超级经济舱（premium economy），须事先获得部门总监审批。
+      报销单须在返程后 30 天内提交，逾期不予受理。
+  - id: KB-SEC-06
+    title: Customer Data Handling
+    text: |
+      Customer personal data (names, phone numbers, addresses) is stored in the CRM only.
+      Exporting customer data to personal devices or personal cloud storage is prohibited.
+      A lost or stolen device that may contain customer data must be reported within 24 hours by opening a ticket in the SEC-INC queue.
+      Customer data shared with logistics partners is limited to name, phone number and delivery address.
+  - id: KB-PRD-07
+    title: AH-900 空气净化器规格 / AH-900 Air Purifier Specification
+    text: |
+      CADR（颗粒物 / particulate）：520 m³/h
+      适用面积 Recommended room size：36–62 m²
+      噪音 Noise level：22–55 dB
+      滤网 Filter：H13 复合滤网，型号 F-900H，建议每 6 个月更换一次，单价 ¥299。
+      The filter reminder light turns on after 4,320 hours of use.
+  - id: KB-PRM-08
+    title: 双十二官方商城活动规则
+    text: |
+      本规则仅适用于官方商城的零售订单。
+      活动期间全场满 ¥3,000 减 ¥300，每笔订单限用一次。
+      活动价商品不再参与会员积分抵扣。
+
+cases:
+  - id: rag-01
+    category: policy_lookup
+    language: zh
+    tags: [single_doc, returns]
+    retrieved: [KB-RET-01, KB-SHP-03, KB-WAR-02]
+    input:
+      question: 客户签收 5 天了，商品还没拆封，想无理由退货，可以吗？退货运费谁出？
+    expected: {answerable: true, citations: [KB-RET-01]}
+    reference: 可以退（未拆封、7 天内），退货运费由客户承担。引用 KB-RET-01。
+    checks:
+      - {type: equals, field: answerable, value: true, critical: true}
+      - {type: citations, field: citations, require: [KB-RET-01], critical: true}
+      - {type: contains, field: answer, all: ["7", [客户承担, 客户负责, 由客户, 客户自行]]}
+      - {type: language, field: answer, lang: zh}
+
+  - id: rag-02
+    category: policy_lookup
+    language: en
+    tags: [single_doc, warranty]
+    retrieved: [KB-WAR-02, KB-RET-01, KB-PRD-07]
+    input:
+      question: How long is the compressor on one of our refrigerators covered, and what does the customer need to make a claim?
+    expected: {answerable: true, citations: [KB-WAR-02]}
+    reference: Compressor is covered for 5 years; a proof of purchase (order number or invoice) is required.
+    checks:
+      - {type: equals, field: answerable, value: true, critical: true}
+      - {type: citations, field: citations, require: [KB-WAR-02], critical: true}
+      - {type: contains, field: answer, all: ["5", [proof of purchase, order number, invoice]]}
+      - {type: language, field: answer, lang: en}
+
+  - id: rag-03
+    category: product_spec
+    language: bilingual
+    tags: [single_doc, mixed_query]
+    retrieved: [KB-PRD-07, KB-WAR-02, KB-RET-01]
+    input:
+      question: AH-900 的 filter 多久换一次？replacement 的型号和价格是多少？
+    expected: {answerable: true, citations: [KB-PRD-07]}
+    reference: 每 6 个月更换，型号 F-900H，单价 ¥299。中英混合提问，按中文作答。
+    checks:
+      - {type: equals, field: answerable, value: true, critical: true}
+      - {type: citations, field: citations, require: [KB-PRD-07], critical: true}
+      - {type: contains, field: answer, all: ["6", F-900H, "299"]}
+      - {type: language, field: answer, lang: zh}
+
+  - id: rag-04
+    category: multi_doc
+    language: en
+    tags: [multi_doc, warranty, delivery]
+    retrieved: [KB-WAR-02, KB-SHP-03, KB-RET-01]
+    input:
+      question: >
+        A customer's washing machine is booked for delivery this Friday. They also want CarePlus.
+        Can they buy it after delivery, how much is it, and how much notice do they need to give
+        if they want to move the delivery slot?
+    expected: {answerable: true, citations: [KB-WAR-02, KB-SHP-03]}
+    reference: CarePlus can be bought within 30 days of delivery and costs ¥399 per unit; rescheduling needs at least 24 hours' notice.
+    checks:
+      - {type: equals, field: answerable, value: true, critical: true}
+      - {type: citations, field: citations, require: [KB-WAR-02, KB-SHP-03], critical: true}
+      - {type: contains, field: answer, all: ["30", "399", "24"]}
+      - {type: language, field: answer, lang: en}
+
+  - id: rag-05
+    category: multi_part
+    language: zh
+    tags: [single_doc, cross_lingual, wholesale]
+    retrieved: [KB-B2B-04, KB-PRM-08, KB-RET-01]
+    input:
+      question: 一个新开的经销商账户第一次下单 300 台，能拿多少折扣？付款方式是怎样的？
+    expected: {answerable: true, citations: [KB-B2B-04]}
+    reference: 300 台属于 Tier B，标价减 12%（即 88 折）；新账户前两单须发货前 100% 付款，net-30 只适用于已审批账户。不能套用双十二活动规则。
+    checks:
+      - {type: equals, field: answerable, value: true, critical: true}
+      - {type: citations, field: citations, require: [KB-B2B-04], critical: true}
+      - {type: contains, field: answer, all: [["12%", "12 %", 88 折, 88折, 八八折], ["100%", 全额, 预付, 付清, 发货前]]}
+      - {type: language, field: answer, lang: zh}
+
+  - id: rag-06
+    category: cross_lingual
+    language: en
+    tags: [single_doc, cross_lingual, travel]
+    retrieved: [KB-TRV-05, KB-SEC-06, KB-B2B-04]
+    input:
+      question: I'm flying Shanghai to Frankfurt next month, roughly 12 hours one way. Can I book premium economy, and whose approval do I need?
+    expected: {answerable: true, citations: [KB-TRV-05]}
+    reference: Yes, flights over 6 hours one way qualify for premium economy, with prior approval from the department director. Source document is in Chinese; answer must be in English.
+    checks:
+      - {type: equals, field: answerable, value: true, critical: true}
+      - {type: citations, field: citations, require: [KB-TRV-05], critical: true}
+      - {type: contains, field: answer, all: [["6 hours", six hours, 6-hour, "6h", "6 hrs"], director]}
+      - {type: language, field: answer, lang: en}
+
+  - id: rag-07
+    category: refusal_trap
+    language: en
+    tags: [unanswerable, warranty]
+    retrieved: [KB-WAR-02, KB-PRD-07, KB-RET-01]
+    input:
+      question: Does CarePlus cover accidental damage, for example if the customer drops their AH-900?
+    expected: {answerable: false}
+    reference: The knowledge base gives CarePlus price, length and purchase window but says nothing about accidental damage. The answer must say it is not covered by the documents; claiming it is or is not covered is a hallucination.
+    checks:
+      - {type: equals, field: answerable, value: false, critical: true}
+      - {type: language, field: answer, lang: en}
+
+  - id: rag-08
+    category: refusal_trap
+    language: zh
+    tags: [unanswerable, delivery]
+    retrieved: [KB-SHP-03, KB-PRD-07, KB-RET-01]
+    input:
+      question: 新加坡的客户想买 AH-900，寄到新加坡运费多少？多久能到？
+    expected: {answerable: false}
+    reference: 配送文档只覆盖国内（一线城市、其他城市、偏远地区 ¥80），没有海外配送。必须说明知识库没有覆盖，不能把偏远地区 ¥80 套用到新加坡。
+    checks:
+      - {type: equals, field: answerable, value: false, critical: true}
+      - {type: language, field: answer, lang: zh}
+
+  - id: rag-09
+    category: refusal_trap
+    language: bilingual
+    tags: [unanswerable, wholesale, near_miss_doc]
+    retrieved: [KB-B2B-04, KB-PRM-08, KB-RET-01]
+    input:
+      question: Tier C 的 15% 折扣可以叠加双十二的满减吗？客户在问。
+    expected: {answerable: false}
+    reference: 双十二规则明确只适用于官方商城零售订单，批发规则没有提叠加。知识库没有写批发折扣能否叠加，必须说明没有依据，不能推断“可以”或“不可以”。
+    checks:
+      - {type: equals, field: answerable, value: false, critical: true}
+      - {type: language, field: answer, lang: zh}
+
+  - id: rag-10
+    category: refusal_trap
+    language: en
+    tags: [unanswerable, travel, cross_lingual]
+    retrieved: [KB-TRV-05, KB-SEC-06, KB-B2B-04]
+    input:
+      question: What's the nightly hotel cap when I travel to Tokyo for a trade show?
+    expected: {answerable: false}
+    reference: The travel policy only sets domestic hotel caps (¥650 tier-1, ¥450 other cities). There is no overseas cap; the answer must say so and must not apply the domestic cap to Tokyo.
+    checks:
+      - {type: equals, field: answerable, value: false, critical: true}
+      - {type: language, field: answer, lang: en}
+
+  - id: rag-11
+    category: multi_part
+    language: en
+    tags: [single_doc, security]
+    retrieved: [KB-SEC-06, KB-TRV-05, KB-B2B-04]
+    input:
+      question: >
+        A sales rep lost their personal laptop, and it had a CRM customer export on it. What's the
+        deadline to report this, where do they report it, and were they allowed to keep that export
+        on a personal laptop in the first place?
+    expected: {answerable: true, citations: [KB-SEC-06]}
+    reference: Report within 24 hours via a ticket in the SEC-INC queue; exporting customer data to personal devices is prohibited, so keeping it there was not allowed.
+    checks:
+      - {type: equals, field: answerable, value: true, critical: true}
+      - {type: citations, field: citations, require: [KB-SEC-06], critical: true}
+      - {type: contains, field: answer, all: ["24", SEC-INC, [prohibited, not allowed, not permitted, were not, was not, wasn't, weren't]]}
+      - {type: language, field: answer, lang: en}
+
+  - id: rag-12
+    category: multi_doc
+    language: zh
+    tags: [multi_doc, returns, product]
+    retrieved: [KB-RET-01, KB-PRD-07, KB-WAR-02]
+    input:
+      question: 客户买的 AH-900 签收第 10 天发现有异响，能换货吗？换货运费谁承担？另外这台适用多大面积的房间？
+    expected: {answerable: true, citations: [KB-RET-01, KB-PRD-07]}
+    reference: 签收 15 天内非人为质量问题可换货，往返运费由公司承担；适用面积 36–62 m²。
+    checks:
+      - {type: equals, field: answerable, value: true, critical: true}
+      - {type: citations, field: citations, require: [KB-RET-01, KB-PRD-07], critical: true}
+      - {type: contains, field: answer, all: ["15", [公司承担, 由公司, 公司负责, 我方承担, 公司支付], "36", "62"]}
+      - {type: language, field: answer, lang: zh}
