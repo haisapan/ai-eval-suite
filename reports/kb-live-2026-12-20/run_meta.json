@@ -1,8 +1,8 @@
 {
-  "started_at": "2026-12-20T06:19:39Z",
-  "wall_seconds": 129.7,
+  "started_at": "2026-12-20T06:24:27Z",
+  "wall_seconds": 22.4,
   "run_tag": "kb-live-2026-12-20",
-  "engine_version": "c73e8f8",
+  "engine_version": "ded9b5a",
   "models": [
     {
       "id": "kb-yoitao-live",

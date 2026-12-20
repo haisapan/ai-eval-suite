@@ -21,7 +21,7 @@ from pathlib import Path
 import yaml
 
 LANGUAGES = {"zh", "en", "bilingual"}
-CHECK_TYPES = {"equals", "contains", "absent", "language", "citations", "items", "allowed"}
+CHECK_TYPES = {"equals", "contains", "absent", "language", "citations", "items", "allowed", "grounded"}
 
 
 @dataclass

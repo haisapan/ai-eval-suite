@@ -128,9 +128,11 @@ def cmd_report(args) -> int:
     if args.live:
         live_cfg = load_config(Path(args.live_config))
         live_records, live_meta = read_results(Path(args.live))
+        history = [(d.name, read_results(d)[0]) for d in sorted((Path(args.live) / "judge-history").glob("*"))
+                   if (d / "results.jsonl").exists()]
         extra["live"] = live_section(live_records, live_meta,
                                      [load_dataset(live_cfg["_root"] / p) for p in live_cfg["datasets"]],
-                                     live_cfg.get("targets", {}))
+                                     live_cfg.get("targets", {}), history)
     if args.calibration:
         extra["calibration"] = json.loads(Path(args.calibration).read_text(encoding="utf-8"))
     _write(args.out, build_report(records, meta, pairs, datasets, **extra))

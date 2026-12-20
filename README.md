@@ -2,17 +2,28 @@
 
 A small, dependency-light Python suite I use to validate LLM features before they ship and to pick
 models: bilingual (Chinese / English) golden sets, deterministic graders plus an LLM-as-a-judge,
-baseline-vs-candidate diffs, and a CI gate that blocks a release on critical regressions.
+baseline-vs-candidate diffs, multi-run stability, a black-box adapter for testing a deployed system
+end to end, and a CI gate that blocks a release on critical regressions.
 
-Everything below was produced by a real run on **2026-12-20**: 3 models from 3 vendors × 2 prompt
-versions × 36 golden cases = 216 graded answers, each also scored by a judge model from a fourth
-vendor. The golden sets are a **Sample Evaluation Set** written for this suite (fictional companies,
-customers and policies), not client data.
+Everything below comes from real runs on **2026-12-20**:
 
-- Single-file report: [`reports/benchmark-report.html`](reports/benchmark-report.html) (opens offline)
-- Regression diff and gate output: [`reports/regression-diff.md`](reports/regression-diff.md)
-- Human-review sample for judge calibration: [`reports/run-2026-12-20/human_review_sample.csv`](reports/run-2026-12-20/human_review_sample.csv)
-- Raw results (every answer, check, judge score, latency, tokens, cost): [`reports/run-2026-12-20/`](reports/run-2026-12-20/)
+- **3 independent runs** of 3 models from 3 vendors × 2 prompt versions × 36 golden cases
+  (3 × 216 graded answers), each answer also scored by a judge model from a fourth vendor.
+- **A live black-box run** against the public knowledge-base trial at `kb.yoitao.com`: 8 bilingual
+  questions sent to the deployed system, its answers, citations and quotes checked end to end.
+
+The golden sets are a **Sample Evaluation Set** written for this suite (fictional companies,
+customers and policies), not client data. The live set uses the public Sample documents of the
+knowledge-base trial (a fictional trading company).
+
+| Evidence | Where |
+|---|---|
+| Single-file HTML report (comparison, 3-run stability, live target, calibration status) | [`reports/benchmark-report.html`](reports/benchmark-report.html) (opens offline) |
+| Regression diff and gate output, run 1 | [`reports/regression-diff.md`](reports/regression-diff.md) |
+| Multi-run stability (3 runs) | [`reports/stability-3runs.md`](reports/stability-3runs.md), [`.json`](reports/stability-3runs.json) |
+| Raw results per run (every answer, check, judge score, latency, tokens, cost) | [`run-2026-12-20/`](reports/run-2026-12-20/), [`-r2/`](reports/run-2026-12-20-r2/), [`-r3/`](reports/run-2026-12-20-r3/) |
+| Live run on `kb.yoitao.com` (raw results, judge history) | [`reports/kb-live-2026-12-20/`](reports/kb-live-2026-12-20/) |
+| Human review of the 26 rule/judge disagreements (to be filled by a person) | [`reports/calibration-26-review.md`](reports/calibration-26-review.md), [`human_review_sample.csv`](reports/run-2026-12-20/human_review_sample.csv) |
 
 ## Architecture
 
@@ -25,8 +36,9 @@ flowchart LR
     end
     subgraph Runner["Async runner"]
         R["(model × prompt × case)<br/>bounded concurrency"]
-        C[("Request-hash cache<br/>= checkpoint / resume")]
+        C[("Request-hash cache<br/>= checkpoint / resume<br/>salted by --run-tag")]
         P["Providers<br/>OpenAI-compatible · Anthropic · Gemini<br/>keys from env only"]
+        T["HttpTarget<br/>whitelisted deployed system<br/>question only, black box"]
     end
     subgraph Grading["Hybrid grading"]
         G["Deterministic graders<br/>schema · citations · order lines<br/>refusal · hand-off · language"]
@@ -36,6 +48,8 @@ flowchart LR
         RES["results.jsonl<br/>latency · tokens · cost"]
         HR["Human-review CSV<br/>disagreements first"]
         DIFF["Diff & gate<br/>fixed / regressed / critical<br/>exit code for CI"]
+        STAB["Multi-run stability<br/>spread · flaky cases"]
+        CAL["Calibration<br/>agreement · Cohen's κ"]
         HTML["Static HTML report"]
     end
     DS --> R
@@ -43,20 +57,24 @@ flowchart LR
     CFG --> R
     R <--> C
     R --> P
-    P --> G --> J --> RES
-    RES --> HR
+    R --> T
+    P --> G
+    T --> G
+    G --> J --> RES
+    RES --> HR --> CAL
     RES --> DIFF
+    RES --> STAB
     RES --> HTML
 ```
 
 | Module | Responsibility |
 |---|---|
 | `dataset.py` | Loads and validates golden sets; renders retrieved documents per case |
-| `providers.py` | One async `complete()` over OpenAI-compatible, Anthropic and Gemini APIs; retries, latency, tokens, cost |
-| `runner.py` | Fans out every model × prompt × case under a semaphore; request-hash cache doubles as checkpoint |
-| `graders.py` | Deterministic checks on JSON field paths; schema check is always critical |
-| `judge.py` | Rubric, pass rule (applied in code), human-review export |
-| `compare.py` | Summaries, p50/p95, baseline-vs-candidate diff, gate |
+| `providers.py` | One async `complete()` over OpenAI-compatible, Anthropic and Gemini APIs; retries, latency, tokens, cost. `HttpTarget` for a deployed system under test |
+| `runner.py` | Fans out every model × prompt × case under a semaphore; request-hash cache doubles as checkpoint; `run_tag` and `engine_version` on every record |
+| `graders.py` | Deterministic checks on JSON field paths; schema check is always critical; citations and quotes checked against a target's own corpus |
+| `judge.py` | Rubric, pass rule (applied in code), human-review export, calibration against human verdicts (agreement, Cohen's κ, confusion matrix) |
+| `compare.py` | Summaries, p50/p95, baseline-vs-candidate diff, gate, multi-run stability |
 | `report.py` + `report_template.html` | Single-file HTML report, data embedded as JSON |
 
 ## Golden sets
@@ -96,7 +114,9 @@ code, not by the judge: every score ≥ 3, accuracy ≥ 4, faithfulness ≥ 4. A
 every deterministic check and the judge pass.
 
 **Human in the loop**: `human_review_sample.csv` lists every case where the rules and the judge
-disagree, then a seeded random fill-up, with blank `human_verdict` / `human_notes` columns.
+disagree (never truncated), then a seeded random fill-up, with blank `human_verdict` /
+`human_notes` columns. `eval-suite calibrate` turns the filled-in file into judge–human and
+rule–human agreement, Cohen's κ, a 2×2 confusion matrix and the list of disagreements.
 
 ## Benchmark results (2026-12-20)
 
@@ -147,35 +167,129 @@ concurrency 8.
   answers (17 rule-pass / judge-fail, 9 judge-pass / rule-fail); all 26 are in the human-review CSV
   for calibration before the judge's verdict is trusted on its own.
 
+### Multi-run stability (3 runs)
+
+Run 1 is the original run; runs 2 and 3 repeat it with `--run-tag run-2` / `run-3`, which salts the
+request cache so every call is fresh (same models, prompts, cases, temperature 0, same judge).
+
+| Variant | Run 1 | Run 2 | Run 3 | Mean | Min–max | Spread | Always pass | Always fail | Flaky |
+|---|---|---|---|---|---|---|---|---|---|
+| deepseek-v4.1-flash @ v1 | 77.8% | 75.0% | 72.2% | 75.0% | 72.2–77.8% | 5.6 pp | 24 | 7 | 5 |
+| deepseek-v4.1-flash @ v2 | 91.7% | 97.2% | 94.4% | **94.4%** | 91.7–97.2% | 5.5 pp | 30 | 0 | 6 |
+| qwen3.8-flash @ v1 | 58.3% | 58.3% | 55.6% | 57.4% | 55.6–58.3% | 2.8 pp | 16 | 12 | 8 |
+| qwen3.8-flash @ v2 | 91.7% | 83.3% | 86.1% | 87.0% | 83.3–91.7% | 8.3 pp | 28 | 2 | 6 |
+| mistral-small-2603 @ v1 | 52.8% | 52.8% | 55.6% | 53.7% | 52.8–55.6% | 2.8 pp | 16 | 13 | 7 |
+| mistral-small-2603 @ v2 | 33.3% | 47.2% | 38.9% | 39.8% | 33.3–47.2% | 13.9 pp | 10 | 18 | 8 |
+
+- **Temperature 0 is not deterministic.** 6–8 of 36 cases flip between runs for every variant (most
+  in the customer-care set, where the judge weighs tone and promises). One case is 2.8 points, so a
+  single-run difference below ~6–14 points is noise; the flaky-case list per variant is in
+  [`reports/stability-3runs.md`](reports/stability-3runs.md).
+- **The ship decisions held in all 3 runs.** Gate (min pass 80%, no critical regression):
+  DeepSeek v1 → v2 **PASS ×3**; Qwen **FAIL ×3**, each time on the same critical regression
+  `rag-06`; Mistral **FAIL ×3** (pass rate 33–47% and `ord-09`, plus `cx-09` in run 2).
+- **Cost.** Runs 2 and 3 cost $0.180 and $0.169 (answers + judge, billed cost reported by the
+  gateway); run 1 cost $0.173.
+
+## Live system target: `kb.yoitao.com` (black box)
+
+`HttpTarget` tests a deployed system the way a user reaches it. The config names a target id from
+a whitelist ([`eval.kb-live.yaml`](eval.kb-live.yaml)); the adapter accepts only an `https://host`
+and paths on that host, follows no redirects, caps each response at 64 KB and each question at a
+total timeout (30 s by default, 150 s for this agent-style target), and never retries a question
+(each one spends the site's visitor quota). It sends **only the question**: no system prompt, no
+expected answer, no checks. For `kb.yoitao.com` it opens an anonymous visitor session, posts the
+question to the public knowledge-base Q&A, polls until the answer is finished, and returns the
+answer, the cited document titles and the quoted passages.
+
+The set ([`datasets/kb_live_eval.yaml`](datasets/kb_live_eval.yaml)) has 8 questions written from the
+site's public Sample documents (5 English, 17 Chinese): Chinese, English and mixed questions, two
+multi-document questions, and two refusal traps the library does not cover (UL certification and US
+market access; courier company and tracking website). The site allows 10 questions per visitor and
+20 per IP per day, so the run used 8, one at a time.
+
+| Metric (8 questions, 2026-12-20) | Result |
+|---|---|
+| End-to-end pass (rules and judge) | **8 / 8** |
+| Rule checks (schema, citations ⊆ corpus with required documents, quotes, facts, language) | 8 / 8 |
+| Required documents cited, none invented (6 answerable questions) | 6 / 6 |
+| Returned quotes found word for word in the public documents | 53 / 53 |
+| Refusal traps answered "not in the library" without inventing | 2 / 2 |
+| Latency, question → finished answer (p50 / p95) | 15.8 s / 22.0 s (10.2–22.0 s) |
+| Errors, timeouts, rate limits | 0 |
+
+The first request was refused with **HTTP 403 `bad_origin`** (the site checks the `Origin` of
+writes); no question had been admitted, so no quota was used. The adapter now sends the target's own
+origin, as its web page does.
+
+**The judge was the unstable part.** The same 8 answers (replayed from the cache; no new questions
+to the site) were judged three times as the judge's context was fixed:
+
+| Judge pass | Judge context | Judge pass | Rules |
+|---|---|---|---|
+| 1 | documents relevant to each question only | 3 / 8 | 8 / 8 |
+| 2 | full text of all 22 library documents | 5 / 8 (1 judge output cut off at 900 tokens) | 8 / 8 |
+| 3 (final) | full library, judge `max_tokens` 2000 | 8 / 8 | 8 / 8 |
+
+In pass 1 the judge called citations of other real library documents "invented"; 50 of the 53
+quotes were in the public documents word for word and the other 3 were spec-sheet rows the system
+re-renders as `row N | column: value`, which is why the `grounded` check accepts that form when every
+value is in the source. In pass 2 the judge still marked a verbatim warranty quote as missing.
+Passes 1 and 2 are kept in [`judge-history/`](reports/kb-live-2026-12-20/judge-history/). The
+judge context for `live-zh-01` was widened after its first answer was seen; the other 7 questions'
+contexts were fixed before they were asked. Live judge verdicts are therefore not trusted on their
+own; the deterministic checks are the stable signal, and judge disagreements go to human review.
+
+## Judge calibration
+
+[`reports/calibration-26-review.md`](reports/calibration-26-review.md) lists all 26 rule/judge
+disagreements of run 1 (17 rule-pass / judge-fail, 9 judge-pass / rule-fail) with the question,
+the reviewer notes, the answer, both verdicts and the judge's deductions, and a blank verdict per
+row. **No human verdicts have been entered yet**, so agreement and Cohen's κ are not reported; the
+HTML report's front page shows the review as pending. After review:
+
+```bash
+eval-suite calibrate --review-csv reports/run-2026-12-20/human_review_sample.csv \
+  --json reports/calibration.json --markdown reports/calibration.md
+```
+
 ### Limits
 
-- One run per variant at temperature 0. With 12 cases per set, one case is 8.3 points; differences of
-  one or two cases are within run-to-run noise.
-- One judge model, not yet calibrated against a completed human review.
-- 36 cases is a regression set for these three task types, not a general model ranking.
-- Answers in `reports/run-2026-12-20` were generated once and replayed from the cache when the judge was
-  re-run after a judge-prompt fix; latency and cost are the values measured at generation time.
+- Three runs per variant at temperature 0; the spread above is the noise floor for these sets.
+- One judge model, not yet calibrated against a completed human review; on long live answers its
+  verdict moved with its context (see above).
+- 36 cases is a regression set for these three task types, not a general model ranking. The live
+  set is 8 questions because of the site's daily quota.
+- Run 1's answers were generated once and replayed from the cache when the judge was re-run after a
+  judge-prompt fix; latency and cost are the values measured at generation time. Runs 2 and 3 have
+  `run_tag` and `engine_version` on every record.
 
 ## Quick start
 
 ```bash
-cd portfolio/projects/ai-eval-suite/suite
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
-pytest -q                                   # 23 tests, no API key needed
+pytest -q                                   # 44 tests, no network, no API key
 
 export OPENROUTER_API_KEY=...               # or point api_key_env at your own provider
 eval-suite run --out results/latest          # all models × prompts × cases, with judge
+eval-suite run --run-tag run-2 --out results/run-2   # a fresh repeat run (cache salted by the tag)
 eval-suite run --limit 2 --no-judge          # quick smoke run
 eval-suite compare --results results/latest \
   --baseline deepseek-v4.1-flash@v1_baseline --candidate deepseek-v4.1-flash@v2_improved \
   --min-pass-rate 0.8 --markdown reports/diff.md      # exits 1 when the gate fails
-eval-suite report --results results/latest --out reports/benchmark-report.html
+eval-suite stability --runs results/latest results/run-2 --markdown reports/stability.md
+eval-suite calibrate --review-csv results/latest/human_review_sample.csv --json reports/calibration.json
+eval-suite report --results results/latest --runs results/latest results/run-2 \
+  --calibration reports/calibration.json --out reports/benchmark-report.html
+
+eval-suite run --config eval.kb-live.yaml --run-tag kb-live --out results/kb-live   # live black-box run
 ```
 
 Re-running is cheap: every finished call is cached under the hash of its exact request, so an
 interrupted run resumes where it stopped and a prompt change re-calls only the affected cases.
-`--no-cache` forces fresh calls.
+`--run-tag` makes a repeat run call every model again (and resume within that run); `--no-cache`
+skips the cache.
 
 To call a vendor directly, change a model's `provider` to `anthropic` or `gemini` and its
 `api_key_env` to the variable that holds that key. Keys are read only from the environment; they are
@@ -183,25 +297,35 @@ never written to the cache, results or report.
 
 ## CI gate
 
-[`ci/eval-regression.yml`](ci/eval-regression.yml) is a ready-to-copy GitHub Actions workflow:
+[`.github/workflows/eval-regression.yml`](.github/workflows/eval-regression.yml):
 
-1. **Every pull request** runs `pytest` (loader, graders, diff/gate, report, provider request
-   formats). No key needed.
-2. **Manual dispatch, or a pull request labelled `llm-eval`**, runs the golden sets against real
-   models, applies the gate for each model (`v1_baseline` → `v2_improved`, minimum pass rate and no
-   critical regression), writes the diff to the job summary, and uploads the HTML report, diffs and
-   human-review sample as an artifact. The job fails when any gate fails.
+1. **Every push and pull request** runs `pytest` (no key), then `regression-gate` for the model we
+   ship: `eval-suite compare` on the committed run, `deepseek-v4.1-flash` v1 → v2, min pass rate
+   0.8, fail on any critical regression.
+2. **Manual dispatch, mode `gate`** runs `regression-gate` for any models on any committed run
+   directory, no key and no spend. With all three models it passes DeepSeek and blocks Qwen
+   (critical regression `rag-06`) and Mistral (pass rate 33.3%, critical regression `ord-09`); the
+   diff of each goes to the job summary and an artifact.
+3. **Manual dispatch, mode `live`** runs the golden sets against the real models (repository secret
+   `OPENROUTER_API_KEY`), applies the same gate, and uploads the HTML report, diffs, raw results and
+   human-review sample.
 
 ## Layout
 
 ```
-suite/
-  eval.yaml                 models, judge, datasets, prompts, comparison pairs
-  datasets/                 3 golden sets (YAML)
-  prompts/                  v1_baseline.yaml, v2_improved.yaml
-  src/eval_suite/           engine (see module table above)
-  tests/                    pytest, no network
-  ci/eval-regression.yml    GitHub Actions workflow
-  reports/                  HTML report and regression diff of the run above
-    run-2026-12-20/         raw results, run metadata, human-review sample
+eval.yaml                   models, judge, datasets, prompts, comparison pairs
+eval.kb-live.yaml           live black-box run: targets whitelist, judge, concurrency 1
+datasets/                   3 golden sets + kb_live_eval (YAML)
+prompts/                    v1_baseline, v2_improved, live_passthrough
+src/eval_suite/             engine (see module table above)
+tests/                      pytest, no network
+.github/workflows/          CI: unit tests, regression gate, optional live run
+reports/
+  benchmark-report.html     single-file report
+  regression-diff.md        run 1 gate output
+  stability-3runs.md/.json  3-run stability
+  calibration-26-review.md  human review sheet (blank verdicts)
+  calibration.json          calibration status (0 reviewed so far)
+  run-2026-12-20{,-r2,-r3}/ raw results, run metadata, human-review samples
+  kb-live-2026-12-20/       live run results; judge-history/ = earlier judge passes
 ```

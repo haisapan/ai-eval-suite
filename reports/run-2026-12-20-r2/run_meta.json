@@ -1,0 +1,65 @@
+{
+  "started_at": "2026-12-20T06:14:02Z",
+  "wall_seconds": 100.7,
+  "run_tag": "run-2",
+  "engine_version": "c73e8f8",
+  "models": [
+    {
+      "id": "deepseek-v4.1-flash",
+      "provider": "openai_compatible",
+      "model": "deepseek/deepseek-v4.1-flash",
+      "price_per_mtok": {
+        "input": 0.05,
+        "output": 0.48
+      }
+    },
+    {
+      "id": "qwen3.8-flash",
+      "provider": "openai_compatible",
+      "model": "qwen/qwen3.8-flash",
+      "price_per_mtok": {
+        "input": 0.15,
+        "output": 0.47
+      }
+    },
+    {
+      "id": "mistral-small-2603",
+      "provider": "openai_compatible",
+      "model": "mistralai/mistral-small-2603",
+      "price_per_mtok": {
+        "input": 0.15,
+        "output": 0.6
+      }
+    }
+  ],
+  "judge": {
+    "id": "kimi-k2.5-judge",
+    "model": "moonshotai/kimi-k2.5"
+  },
+  "prompts": [
+    {
+      "id": "v1_baseline",
+      "description": "First working prompt per task: role, data, and the expected JSON keys. No refusal boundary, no language rule, no escalation or hand-off criteria, free-text JSON (no JSON mode).",
+      "json_mode": false
+    },
+    {
+      "id": "v2_improved",
+      "description": "Structured constraints: explicit output contract and JSON mode, a hard refusal boundary for questions the knowledge base does not cover, hand-off and escalation criteria, no guessing of quantities, and bilingual language/tone rules (mixed Chinese-English input gets a Chinese reply).",
+      "json_mode": true
+    }
+  ],
+  "datasets": [
+    {
+      "name": "rag_bilingual",
+      "cases": 12
+    },
+    {
+      "name": "order_intake",
+      "cases": 12
+    },
+    {
+      "name": "bilingual_cx_qa",
+      "cases": 12
+    }
+  ]
+}

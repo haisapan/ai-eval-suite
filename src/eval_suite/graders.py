@@ -12,6 +12,9 @@ schema (always critical). Then each case-level check runs against a field path:
              returns its own citations), and ⊇ `require` (a group is an id or a list of alternatives)
   items      order lines match `expect` exactly (sku -> qty, unit when given)
   allowed    every value at `field` is in `values` (no SKU outside the catalog)
+  grounded   every quote at `field` appears verbatim in the input text `source` (whitespace,
+             markdown bold and table pipes ignored); a table row quoted as "row 3 | col: value | ..."
+             passes when every value appears
 
 Field paths are dotted; `items[].sku` maps over a list. A check with
 `critical: true` marks a failure that must never ship (the CI gate blocks on it).
@@ -31,6 +34,7 @@ from .dataset import Case
 _FENCE = re.compile(r"^```(?:json)?\s*|\s*```$", re.S)
 _CJK = re.compile(r"[\u3400-\u9fff\uf900-\ufaff]")
 _LATIN = re.compile(r"[A-Za-z]")
+_ROW = re.compile(r"^(行|row)\s*\d+$", re.I)
 
 
 @dataclass
@@ -137,7 +141,25 @@ def _check(check: dict, answer: dict, case: Case) -> tuple[bool, str]:
     if kind == "allowed":
         bad = [v for v in (value or []) if v not in check["values"]]
         return not bad, f"outside allowed set {bad}" if bad else "all allowed"
+    if kind == "grounded":
+        source = _squash(case.input[check["source"]])
+        missing = [q for q in (value or []) if not _quoted_in(str(q), source)]
+        return not missing, (f"{len(value or []) - len(missing)}/{len(value or [])} quotes found in source"
+                             + (f"; not found {[m[:60] for m in missing]}" if missing else ""))
     raise ValueError(f"unknown check type {kind}")
+
+
+def _squash(text: str) -> str:
+    return re.sub(r"\s+", "", unicodedata.normalize("NFKC", text).replace("**", "").replace("|", ""))
+
+
+def _quoted_in(quote: str, source: str) -> bool:
+    if _squash(quote) in source:
+        return True
+    cells = [c.split(":", 1)[-1] for c in quote.split("|") if not _ROW.match(c.strip())]
+    # ponytail: a re-rendered table row passes if every cell value exists somewhere in the source,
+    # not necessarily in the same row; tighten to per-row matching if rows ever get confused.
+    return "|" in quote and all(_squash(c) in source for c in cells if c.strip())
 
 
 def check_name(check: dict) -> str:

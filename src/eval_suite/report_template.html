@@ -121,6 +121,15 @@ pre.out { white-space: pre-wrap; word-break: break-word; font: 12px/1.55 var(--m
 .method .card { padding: 14px 16px; font-size: 13px; }
 .method h3 { margin: 0 0 6px; font-size: 13px; }
 .method ul { margin: 6px 0 0; padding-left: 18px; color: var(--text-secondary); }
+.callout { padding: 12px 16px; margin-top: 14px; font-size: 13px; display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+.callout b.big { font: 600 20px var(--mono); }
+.callout .muted, .muted { color: var(--text-secondary); }
+.cm { border-collapse: collapse; font: 12px var(--mono); }
+.cm td, .cm th { border: 1px solid var(--line); padding: 4px 8px; text-align: center; text-transform: none; letter-spacing: 0; }
+.live-kpis { grid-template-columns: repeat(6, 1fr); margin-top: 0; }
+.qa td { vertical-align: top; }
+.qa details summary { cursor: pointer; color: var(--accent); font-size: 12px; }
+.cite { font: 11.5px var(--mono); background: var(--neutral-bg); border-radius: 4px; padding: 1px 5px; margin: 0 4px 4px 0; display: inline-block; }
 footer { margin-top: 36px; color: var(--text-faint); font-size: 12px; border-top: 1px solid var(--line); padding-top: 14px; }
 @media (max-width: 1000px) { .kpis { grid-template-columns: repeat(3, 1fr); } .diffs, .method, .chart-grid { grid-template-columns: 1fr; } .detail-inner { grid-template-columns: 1fr; } }
 </style>
@@ -138,10 +147,17 @@ footer { margin-top: 36px; color: var(--text-faint); font-size: 12px; border-top
   </header>
 
   <div class="kpis" id="kpis"></div>
+  <div class="card callout" id="calibration" hidden></div>
 
   <section>
     <div class="section-head"><h2>Model × prompt comparison</h2><p>Pass = every deterministic check passes and the LLM judge passes the answer.</p></div>
     <div class="card scroll"><table id="cmp"></table></div>
+  </section>
+
+  <section id="stability-sec" hidden>
+    <div class="section-head"><h2>Multi-run stability (轮间稳定性)</h2><p id="stability-sub"></p></div>
+    <div class="card scroll"><table id="stability"></table></div>
+    <div id="flaky" style="margin-top:10px"></div>
   </section>
 
   <section>
@@ -170,6 +186,13 @@ footer { margin-top: 36px; color: var(--text-faint); font-size: 12px; border-top
       <span id="f-count" style="color:var(--text-faint);font-size:12px"></span>
     </div>
     <div class="card scroll"><table class="matrix" id="matrix"></table></div>
+  </section>
+
+  <section id="live-sec" hidden>
+    <div class="section-head"><h2 id="live-title">Live System Target</h2><p id="live-sub"></p></div>
+    <div class="kpis live-kpis" id="live-kpis"></div>
+    <div class="card scroll" style="margin-top:12px"><table class="qa" id="live-table"></table></div>
+    <div class="card" style="margin-top:12px;padding:12px 16px;font-size:13px" id="live-judge"></div>
   </section>
 
   <section>
@@ -208,7 +231,7 @@ themeBtn.onclick = () => { const cur = document.documentElement.dataset.theme ||
 const M = D.meta, nCases = caseKeys.length;
 $('#subtitle').innerHTML = `${nCases} bilingual golden cases (${DATASETS.map(esc).join(', ')}) × ${D.models.length} models × ${D.prompts.length} prompt versions, graded by deterministic checks and an LLM judge${M.judge ? ` (<b>${esc(M.judge.model)}</b>, a vendor not under test)` : ''}. Sample data is fictional; no client data.`;
 const cachedN = R.filter(r => r.cached).length;
-$('#runmeta').innerHTML = `run ${esc((M.started_at || '').replace('T', ' ').replace('Z', ' UTC'))}<br>${R.length} graded answers${cachedN ? ` · ${cachedN} answers replayed from the run cache<br>(latency and cost as measured when generated)` : ''}<br>temperature 0 · single run per variant<br>`;
+$('#runmeta').innerHTML = `run ${esc((M.started_at || '').replace('T', ' ').replace('Z', ' UTC'))}<br>${R.length} graded answers${cachedN ? ` · ${cachedN} answers replayed from the run cache<br>(latency and cost as measured when generated)` : ''}<br>temperature 0 · ${D.stability ? `${D.stability.runs.length} runs per variant (tables: first run)` : 'single run per variant'}<br>`;
 $('#runmeta').appendChild(themeBtn);
 
 // KPIs
@@ -333,11 +356,69 @@ function openCase(k, scroll) {
 ['#f-ds', '#f-status', '#f-q'].forEach(s => $(s).addEventListener('input', renderMatrix));
 renderMatrix();
 
+
+// judge calibration (front page)
+if (D.calibration) {
+  const C = D.calibration, el = $('#calibration'); el.hidden = false;
+  if (!C.reviewed) {
+    el.innerHTML = `<div><div class="eyebrow">Judge calibration</div><b class="big">${C.rows}</b> review rows (every rule/judge disagreement first) await human review <span class="muted">(${C.reviewed} reviewed, ${C.unsure} unsure, ${C.blank} blank in <code>${esc(C.source)}</code>). Agreement and Cohen's κ are computed once verdicts are filled in; the judge's verdicts are not yet trusted on their own.</span></div>`;
+  } else {
+    const j = C.judge, m = j.confusion, k = x => x == null ? 'n/a' : x.toFixed(3);
+    el.innerHTML = `<div><div class="eyebrow">Judge calibration · ${C.reviewed} human verdicts</div><b class="big">${pct(j.agreement)}</b> judge–human agreement · Cohen's κ <b class="big">${k(j.kappa)}</b><div class="muted">rule checks: ${pct(C.rules.agreement)} agreement, κ ${k(C.rules.kappa)} · ${C.unsure} unsure · judge too strict ${C.disagreement_summary.judge_too_strict}, too lenient ${C.disagreement_summary.judge_too_lenient}</div></div>
+    <table class="cm"><tr><th></th><th>human pass</th><th>human fail</th></tr><tr><th>judge pass</th><td>TP ${m.tp}</td><td>FP ${m.fp}</td></tr><tr><th>judge fail</th><td>FN ${m.fn}</td><td>TN ${m.tn}</td></tr></table>`;
+  }
+}
+
+// multi-run stability
+if (D.stability) {
+  const ST = D.stability, runs = ST.runs; $('#stability-sec').hidden = false;
+  $('#stability-sub').textContent = `${runs.length} independent runs (${runs.join(', ')}), same models, prompts and cases; fresh API calls per run. Flaky = passed in some runs and failed in others.`;
+  const vs = V.filter(v => ST.variants[v]).concat(Object.keys(ST.variants).filter(v => !V.includes(v)));
+  $('#stability').innerHTML = `<thead><tr><th>Variant</th>${runs.map(r => `<th class="num">${esc(r)}</th>`).join('')}<th class="num">Mean</th><th class="num">Min–max</th><th class="num">Spread</th><th class="num">Always pass</th><th class="num">Always fail</th><th class="num">Flaky</th></tr></thead><tbody>` +
+    vs.map(v => { const x = ST.variants[v]; return `<tr><td>${vlabel(v)}</td>${runs.map(r => `<td class="num">${pct(x.pass_rates[r])}</td>`).join('')}<td class="num"><b>${pct(x.mean)}</b></td><td class="num">${pct(x.min)}–${pct(x.max)}</td><td class="num">${(x.spread * 100).toFixed(1)} pp</td><td class="num">${x.always_pass}</td><td class="num">${x.always_fail}</td><td class="num">${x.flaky.length}</td></tr>`; }).join('') + '</tbody>';
+  $('#flaky').innerHTML = vs.filter(v => ST.variants[v].flaky.length).map(v => `<div style="margin:6px 0"><span class="variant">${esc(v)}</span><div class="chips">${ST.variants[v].flaky.map(f => `<span class="chip st-fail" data-key="${esc(f.dataset + '/' + f.case_id)}" title="${esc(runs.map((r, i) => r + ': ' + (f.results[i] ? 'pass' : 'fail')).join(', '))}">${esc(f.case_id)} ${f.results.map(x => x ? 'P' : 'F').join('')}</span>`).join('')}</div></div>`).join('');
+  document.querySelectorAll('#flaky .chip[data-key]').forEach(ch => ch.onclick = () => openCase(ch.dataset.key, true));
+}
+
+// live system target
+if (D.live) {
+  const L = D.live, K = L.kpis, host = Object.values(L.targets).map(t => t.base_url.replace('https://', '')).join(', ');
+  $('#live-sec').hidden = false;
+  $('#live-title').innerHTML = `Live System Target (<code>${esc(host)}</code>)`;
+  $('#live-sub').textContent = `Black-box, end-to-end: only the question is sent; the deployed system retrieves, answers and cites by itself. ${K.cases} questions, concurrency 1, run ${(L.meta.started_at || '').replace('T', ' ').replace('Z', ' UTC')}.`;
+  const frac = a => `${a[0]} / ${a[1]}`;
+  $('#live-kpis').innerHTML = [
+    kpi('End-to-end pass', pct(K.pass_rate), `rules ${pct(K.det_pass_rate)} · judge ${pct(K.judge_pass_rate)}`),
+    kpi('Citation hit', frac(K.citation_hit), 'answerable questions citing the required documents, none invented'),
+    kpi('Quotes found in corpus', frac(K.quotes_grounded), 'returned quotes matched word for word against the public documents'),
+    kpi('Refusal traps passed', frac(K.refusals_passed), 'questions the library does not cover'),
+    kpi('Latency p50 / p95', `${(K.p50_ms / 1000).toFixed(1)}s / ${(K.p95_ms / 1000).toFixed(1)}s`, 'question sent → answer finished (polled)'),
+    kpi('Errors', K.errors, `judge cost ${usd(K.judge_cost_usd)}`),
+  ].join('');
+  const rows = L.records.map(r => {
+    const c = L.cases[r.dataset + '/' + r.case_id] || {}, out = (() => { try { return JSON.parse(r.output || '{}'); } catch { return {}; } })();
+    const fails = r.checks.filter(x => !x.passed).map(x => x.name), j = r.judge || {};
+    return `<tr><td><span class="variant">${esc(r.case_id)}</span><div class="muted" style="font-size:12px">${esc(r.category)} · <span class="lang">${esc(r.language)}</span></div></td>
+      <td style="max-width:300px">${esc((c.input || {}).question)}</td>
+      <td style="max-width:420px"><details><summary>${esc((out.answer || r.error || '').slice(0, 90))}…</summary><pre class="out">${esc(out.answer || r.error || '')}</pre></details></td>
+      <td>${(out.citations || []).map(t => `<span class="cite">${esc(t)}</span>`).join('')}</td>
+      <td class="num">${r.latency_ms == null ? '–' : (r.latency_ms / 1000).toFixed(1) + 's'}</td>
+      <td><span class="res ${r.det_pass ? 'ok' : 'no'}" title="${esc(r.checks.map(x => x.name + ': ' + x.detail).join('\n'))}">${r.det_pass ? '✓ rules' : '✗ ' + esc(fails.join(', '))}</span></td>
+      <td><span class="res ${j.passed ? 'ok' : 'no'}" title="${esc((j.deductions || []).map(d => d.dimension + ': ' + d.reason).join('\n'))}">${j.passed ? '✓' : '✗'} judge</span><div class="muted" style="font-size:11px">${dims.map(d => (j.scores || {})[d] ?? '–').join(' / ')}</div></td>
+      <td><span class="res ${r.passed ? 'ok' : 'no'}">${r.passed ? '✓ pass' : '✗ fail'}</span></td></tr>`;
+  }).join('');
+  $('#live-table').innerHTML = `<thead><tr><th>Case</th><th>Question</th><th>Answer (click)</th><th>Cited documents</th><th class="num">Latency</th><th>Rules</th><th>Judge (acc/faith/lang/comp)</th><th>Result</th></tr></thead><tbody>${rows}</tbody>`;
+  const H = L.judge_history || [];
+  $('#live-judge').innerHTML = H.length ? `<b>Judge stability on these same ${K.cases} answers</b> (answers replayed from the cache; only the judge's context changed): ` +
+    H.map(h => `<span class="cite">${esc(h.label)}: judge ${h.judge}/${h.n}, rules ${h.det}/${h.n}${h.judge_errors ? `, ${h.judge_errors} judge output truncated` : ''}</span>`).join(' ') +
+    `<div class="muted" style="margin-top:6px">The rule checks (schema, citations against the corpus, quotes word for word, required facts, language) gave the same result in every pass; the judge's verdict moved with its context. Live judge verdicts go to human review before they are trusted.</div>` : '';
+}
+
 // method + footer
 $('#method').innerHTML = `
 <div class="card"><h3>Deterministic graders</h3>Every answer must parse as JSON and match the task's JSON Schema (critical). Case-level checks then run on field paths:<ul><li>exact values: answerable, intent, escalate, hand-off</li><li>citations: no invented document IDs, required sources present</li><li>order lines: SKU → quantity and unit, exact; SKUs must exist in the catalog</li><li>required facts and forbidden promises; reply language (zh / en)</li></ul></div>
 <div class="card"><h3>LLM-as-a-judge</h3>${M.judge ? `<b>${esc(M.judge.model)}</b>, from a vendor not under test,` : 'A judge model'} scores accuracy, faithfulness, bilingual quality and completeness (1–5) against the input, context and reviewer notes, and lists deductions. Pass rule, applied in code: every score ≥ 3, accuracy ≥ 4, faithfulness ≥ 4. Disagreements with the rule checks go first into the human-review CSV for calibration.</div>
-<div class="card"><h3>Models and limits</h3><ul>${(M.models || []).map(m => `<li><b>${esc(m.id)}</b> — ${esc(m.model)} ($${m.price_per_mtok.input} / $${m.price_per_mtok.output} per 1M tokens)</li>`).join('')}</ul><ul><li>One run per variant at temperature 0; differences of one or two cases are within run-to-run noise.</li><li>Single judge model, not yet calibrated against a full human review.</li><li>Latency is wall time per API call through one gateway; cached answers keep the latency measured when they were generated.</li></ul></div>`;
+<div class="card"><h3>Models and limits</h3><ul>${(M.models || []).map(m => `<li><b>${esc(m.id)}</b> — ${esc(m.model)} ($${m.price_per_mtok.input} / $${m.price_per_mtok.output} per 1M tokens)</li>`).join('')}</ul><ul><li>${D.stability ? `${D.stability.runs.length} runs per variant at temperature 0; see the stability section for the spread. Differences of one or two cases are within run-to-run noise.` : 'One run per variant at temperature 0; differences of one or two cases are within run-to-run noise.'}</li><li>${D.calibration && D.calibration.reviewed ? `Single judge model; calibrated on ${D.calibration.reviewed} human-reviewed answers.` : 'Single judge model, not yet calibrated against a completed human review.'}</li><li>Latency is wall time per API call through one gateway; cached answers keep the latency measured when they were generated.</li></ul></div>`;
 $('#footer').innerHTML = `Generated by the in-house evaluation suite (eval-suite). Sample evaluation set with fictional companies, customers and policies. Costs are the billed cost reported by the API gateway.`;
 })();
 </script>

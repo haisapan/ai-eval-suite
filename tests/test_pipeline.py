@@ -144,3 +144,25 @@ def test_summary_counts_errors_as_critical():
            "error": "HTTP 500", "checks": [], "det_pass": False, "passed": False}
     s = summarize([rec])["m@v"]
     assert s["errors"] == 1 and s["critical_failures"] == 1 and s["p50_ms"] is None
+
+
+def test_report_renders_stability_live_and_calibration_sections(monkeypatch, tmp_path):
+    from eval_suite.compare import stability
+    from eval_suite.report import live_section
+
+    records, meta = run(monkeypatch, tmp_path, ScriptedTransport())
+    live = [{**records[0], "category": "refusal_trap", "passed": False, "output": json.dumps({"answer": "x" * 5000, "citations": []}),
+             "checks": [{"name": "grounded:quotes", "passed": True, "critical": False, "detail": "2/3 quotes found"}]}]
+    section = live_section(live, {}, [DS], {"kb": {"base_url": "https://kb.example.org", "ask_path": "/x"}},
+                           [("pass1", live)])
+    assert section["kpis"]["quotes_grounded"] == [2, 3] and section["kpis"]["refusals_passed"] == [0, 1]
+    assert json.loads(section["records"][0]["output"])["answer"] == "x" * 5000  # never truncated
+    assert section["targets"] == {"kb": {"base_url": "https://kb.example.org"}}
+    assert [h["label"] for h in section["judge_history"]] == ["pass1", "final"]
+    calibration = {"rows": 2, "reviewed": 0, "unsure": 0, "blank": 2, "source": "r.csv"}
+    html = build_report(records, meta, [("m1@v1", "m1@v2")], stability=stability({"a": records, "b": records}),
+                        live=section, calibration=calibration)
+    for key in ('"stability": {"runs": ["a", "b"]', '"quotes_grounded": [2, 3]', '"blank": 2'):
+        assert key in html
+    for word in ("demo", "fake", "mock"):
+        assert word not in html.lower()

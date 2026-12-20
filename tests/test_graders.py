@@ -92,3 +92,16 @@ def test_allowed_and_absent_catch_substituted_sku():
               {"type": "absent", "field": "items[].sku", "values": ["OIL-SOY-20"], "critical": True}]
     substituted = json.dumps({"items": [{"sku": "OIL-SOY-20", "qty": 2}, {"sku": "OIL-SES-1", "qty": 1}]})
     assert failed(grade(case(checks), ORDER_SCHEMA, substituted)[1]) == {"allowed:items[].sku", "absent:items[].sku"}
+
+
+def test_grounded_quotes_must_appear_in_the_source():
+    from eval_suite.dataset import Case
+    from eval_suite.graders import grade
+    source = "## 2. 样品\n**2.2** 打样周期 7 个工作日，打样费用每款 80 美元。\nSKU,名称,MOQ\nSPATULA-01,硅胶锅铲,500"
+    case = Case("q", "kb", "c", "zh", {"library": source},
+                [{"type": "grounded", "field": "quotes", "source": "library"}])
+    ok = '{"quotes": ["**2.2** 打样周期 7 个工作日，打样费用每款 80 美元。", "行1 | SKU: SPATULA-01 | MOQ: 500"]}'
+    assert grade(case, {}, ok)[1][1].passed
+    bad = '{"quotes": ["打样周期 5 个工作日", "行1 | SKU: SPATULA-01 | MOQ: 300"]}'
+    result = grade(case, {}, bad)[1][1]
+    assert not result.passed and result.detail.startswith("0/2 quotes found")

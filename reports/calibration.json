@@ -1,0 +1,33 @@
+{
+  "source": "human_review_sample.csv",
+  "rows": 26,
+  "reviewed": 0,
+  "unsure": 0,
+  "blank": 26,
+  "judge": {
+    "confusion": {
+      "tp": 0,
+      "fp": 0,
+      "tn": 0,
+      "fn": 0
+    },
+    "agreement": null,
+    "kappa": null
+  },
+  "rules": {
+    "confusion": {
+      "tp": 0,
+      "fp": 0,
+      "tn": 0,
+      "fn": 0
+    },
+    "agreement": null,
+    "kappa": null
+  },
+  "judge_disagreements": [],
+  "disagreement_summary": {
+    "judge_too_strict": 0,
+    "judge_too_lenient": 0,
+    "by_dataset": {}
+  }
+}
