@@ -222,8 +222,9 @@ class HttpTarget(Provider):
 
     async def _send(self, method: str, path: str, body: dict | None = None):
         try:
+            # Origin = the target itself, as its own web page would send (same-origin CSRF checks).
             async with self.client.stream(method, self.base + path, json=body, follow_redirects=False,
-                                          headers={"Accept": "application/json"}) as resp:
+                                          headers={"Accept": "application/json", "Origin": self.base}) as resp:
                 raw = bytearray()
                 async for chunk in resp.aiter_bytes():
                     raw += chunk

@@ -74,6 +74,7 @@ def test_sends_only_the_question_polls_and_parses_citations():
     ask = json.loads(site.requests[1].content)
     assert ask == {"solutionId": "kb-qa-fast", "text": "退货要几天？"}  # no system prompt, expected or checks
     assert "kb_visitor=v1" in site.requests[1].headers["cookie"]
+    assert site.requests[1].headers["origin"] == "https://kb.example.org"
     out = json.loads(c.text)
     assert out == {"answer": "签收后 15 天内。[c1]", "citations": ["01-退换货政策.md"], "quotes": ["15 天内提交订单号"]}
     assert (c.input_tokens, c.output_tokens, c.cost_usd) == (900, 80, 0.0) and c.latency_ms >= 0

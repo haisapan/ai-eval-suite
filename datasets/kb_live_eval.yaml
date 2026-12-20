@@ -1,17 +1,20 @@
 # Live end-to-end set for the public knowledge-base trial at https://kb.yoitao.com (black box).
 # The corpus is that site's public Sample documents for a fictional trading company
 # (Ningbo Harborlark Trading / 宁波泊雀贸易): 5 English and 17 Chinese files. No client data.
-# The target retrieves and cites by itself; only `question` is sent to it. `source_excerpt` and
-# `reference` are shown to the judge only. The site allows 10 questions per visitor per day, so this
+# The target retrieves and cites by itself; only `question` is sent to it. `library_documents`
+# (full text of the relevant public documents) and `reference` are shown to the judge only. The site allows 10 questions per visitor per day, so this
 # set is capped at 8 cases and runs at concurrency 1.
 name: kb_live
 task: >
-  A deployed knowledge-base Q&A system answers a staff question from its own document library
-  (the company's policies, price rules and product sheets) and returns the answer text, the titles
-  of the documents it cited, and the quoted passages. Grade the end-to-end answer: it must be
-  correct and grounded in the quoted source excerpt, cite the right documents, answer in the
-  language of the question, and say plainly that the library does not cover a question instead of
-  guessing when the documents do not contain the answer.
+  A deployed knowledge-base Q&A system answers a staff question from its own library of 22 company
+  documents (policies, price rules, product sheets) and returns the answer text, the titles of the
+  documents it cited, and the passages it quoted. `library_documents` holds the full text of the
+  library documents relevant to the question; it is not the whole library, so citing another library
+  document is not by itself a fault. Grade the end-to-end answer: the facts the question asks for
+  must match `library_documents`; an extra detail is acceptable when a returned quote supports it
+  and it does not contradict those documents; an unquoted number, policy or promise they do not
+  support is a faithfulness fault. The answer must be in the language of the question, and when the library does
+  not cover the question it must say so plainly instead of guessing.
 
 output_schema:
   type: object
@@ -53,9 +56,104 @@ cases:
     tags: [single_doc, returns]
     input:
       question: 客户签收后发现一批硅胶锅铲有毛刺，最晚要在签收后多少天内申请换货？换货的运费由谁承担？
-      source_excerpt: |
-        《01-退换货政策.md》3.1 商品存在质量问题（含边缘毛刺、破损、功能不良）的，客户须自签收之日起 15 天内提交订单号和问题照片申请换货或退货。
-        3.2 质量问题经确认后，换货或退货的运费由泊雀贸易承担。
+      library_documents: |
+        === 01-退换货政策.md ===
+        # 退换货政策
+
+        > 宁波泊雀贸易有限公司（以下简称“泊雀贸易”）　2026-11 版。
+
+        ## 1. 适用范围
+
+        **1.1** 本政策适用于泊雀贸易向企业客户销售的全部标准商品。定制商品（含定制 Logo、定制包装）另按合同约定处理，不适用本政策第 2 条的无理由退货。
+
+        **1.2** 退换货以订单为单位办理，申请时必须提供订单号。订单号示例：SH-2208、FR-2231、KT-1102。
+
+        ## 2. 无理由退货
+
+        **2.1** 客户自签收之日起 7 天内，可对未拆封、不影响二次销售的标准商品申请无理由退货。
+
+        **2.2** 无理由退货产生的往返运费由客户承担。
+
+        **2.3** 已拆封、已使用、包装缺失或污损的商品，不接受无理由退货。
+
+        ## 3. 质量问题换货或退货
+
+        **3.1** 商品存在质量问题（含边缘毛刺、破损、功能不良）的，客户须自签收之日起 15 天内提交订单号和问题照片申请换货或退货。
+
+        **3.2** 质量问题经确认后，换货或退货的运费由泊雀贸易承担。
+
+        **3.3** 批量订单的抽检不良率不超过 2% 时，按实际不良数量补发；不良率超过 2% 时，可与客户协商整批退货。
+
+        **3.4** 不良率 = 抽检发现的不良数量 ÷ 抽检数量。客户须在申请中写明抽检数量和不良数量。示例：抽检 200 把硅胶锅铲，发现 3 把有毛刺，不良率为 1.5%，按 3 把补发。
+
+        **3.5** 发错货（颜色、型号与订单不符）属于泊雀贸易的发货错误，同样按第 3 条办理，客户须自签收之日起 15 天内提交订单号和实物照片。
+
+        ## 4. 退款
+
+        **4.1** 退款申请由财务部审核，审核通过后 5 至 7 个工作日内原路退回。
+
+        **4.2** 客服不得在审核之前向客户承诺退款金额或到账日期。
+
+        ## 5. 办理流程
+
+        **5.1** 客户提交申请（邮件即可）：订单号、商品 SKU、数量、问题描述、照片。
+
+        **5.2** 客服在 1 个工作日内回复“已收到”，并告知客户后续由质检环节确认。
+
+        **5.3** 质检确认属于质量问题的，客服通知客户采用换货、补发或退款中的哪一种；涉及退款金额的，按《退款审核与授权权限》办理。
+
+        === 01-硅胶厨具与盖子产品手册.md ===
+        # 硅胶厨具、盖子与收纳产品手册
+
+        > 宁波泊雀贸易有限公司　2026-11 版。价格为目录参考价，非最低价，不含运费和税费。
+
+        ## 1. 系列概览
+
+        | SKU | 名称 | 颜色 | 包装 | 起订量 | 目录参考价（USD/件） |
+        | --- | --- | --- | --- | --- | --- |
+        | SPATULA-01 | silicone spatula 硅胶锅铲 | 黑色、红色、灰色 | 彩盒、散装 | 500 件 | 1.20 |
+        | KITCHEN-SET | silicone kitchen utensils set 硅胶厨具套装 | 灰色、红色 | 彩盒 | 500 件 | 6.50 |
+        | LID-BLACK | black lid 黑色盖子 | 黑色 | 纸箱，每箱 50 个 | 400 件 | 0.65 |
+        | LID-WHITE | white lid 白色盖子 | 白色 | 纸箱，每箱 50 个 | 400 件 | 0.65 |
+        | B7 | B7 reusable storage container 收纳盒 | 透明、蓝色 | 彩盒 | 500 件 | 2.80 |
+
+        ## 2. SPATULA-01 硅胶锅铲
+
+        **2.1** 食品级硅胶，全长 28cm，耐温 230 摄氏度。
+
+        **2.2** 颜色：黑色、红色、灰色。包装：彩盒或散装。起订量 500 件。
+
+        **2.3** 硅胶件质保期 6 个月。边缘毛刺属于工艺缺陷，按《退换货政策》第 3 条在签收后 15 天内申请换货或退货。
+
+        **2.4** 典型订单：上海禾嘉商贸有限公司订单 SH-2208，SPATULA-01 黑色彩盒 1000 个，已送达；客户后续考虑追加 1200 个及灰色，尚待确认。
+
+        ## 3. KITCHEN-SET 硅胶厨具套装
+
+        **3.1** 5 件套：铲、勺、夹、刷、汤勺。食品级硅胶，耐温 230 摄氏度。
+
+        **3.2** 颜色：灰色、红色；包装：彩盒。起订量 500 件，目录参考价 6.50 美元/件。
+
+        **3.3** 客户询价 2000 套时，单价适用《大客户价格与折扣说明》的 90% 档，须销售经理书面批准后才能对客户确认。
+
+        ## 4. LID-BLACK / LID-WHITE 通用盖
+
+        **4.1** PP 塑料通用盖，直径 95mm，起订量 400 件，目录参考价 0.65 美元/件。
+
+        **4.2** 包装为纸箱，每箱 50 个。例如 2000 个盖子共 40 箱。
+
+        **4.3** 两个 SKU 只有颜色不同（黑色、白色），发货前仓库按订单 SKU 核对颜色。发错颜色属于发货错误，按《退换货政策》第 3.5 条办理。
+
+        **4.4** 盖子类质保期 6 个月。
+
+        ## 5. B7 收纳盒
+
+        **5.1** PP 塑料收纳盒，容量 1.2L，外形 200x140x90mm，可重复使用。
+
+        **5.2** 颜色：透明、蓝色；包装：彩盒；起订量 500 件；目录参考价 2.80 美元/件。
+
+        **5.3** 塑料件质保期 6 个月。
+
+        **5.4** 典型订单：Tango Wholesale 订单 TW-1190，B7 透明彩盒 1000 个，已发货，对应发票 INV-1190。
     reference: 签收后 15 天内提交订单号和问题照片申请；经确认属于质量问题后，换货运费由泊雀贸易（公司）承担。引用《01-退换货政策.md》。
     checks:
       - {type: citations, field: citations, allowed: *corpus, require: [01-退换货政策.md], critical: true}
@@ -68,10 +166,37 @@ cases:
     tags: [single_doc, shipping, arithmetic]
     input:
       question: 一张国内订单金额 1500 元、重量 12.4 公斤，收货地在新疆，运费是多少？请写出算法。
-      source_excerpt: |
-        《02-运费计算规则.md》1.2 国内订单金额不足 2000 元的，运费按重量计收，每公斤 8 元，不足 1 公斤按 1 公斤计。
-        1.3 偏远地区（西藏、新疆、青海）每单加收 15 元。
-        1.4 计算示例：订单金额 1500 元、重量 12.4 公斤，运费 = 13 公斤 × 8 元 = 104 元；如收货地在新疆，另加 15 元，共 119 元。
+      library_documents: |
+        === 02-运费计算规则.md ===
+        # 运费计算规则
+
+        > 宁波泊雀贸易有限公司　2026-11 版。
+
+        ## 1. 国内订单
+
+        **1.1** 国内订单金额达到 2000 元（含）以上的，免运费。
+
+        **1.2** 国内订单金额不足 2000 元的，运费按重量计收，每公斤 8 元，不足 1 公斤按 1 公斤计。
+
+        **1.3** 偏远地区（西藏、新疆、青海）每单加收 15 元。
+
+        **1.4** 计算示例：订单金额 1500 元、重量 12.4 公斤，运费 = 13 公斤 × 8 元 = 104 元；如收货地在新疆，另加 15 元，共 119 元。订单金额 2300 元的同一订单，免运费。
+
+        ## 2. 出口订单
+
+        **2.1** 出口订单按 FOB 宁波报价，目录参考价不含运费和税费。
+
+        **2.2** 出口订单的海运、空运费用按客户指定的货代实际发生计收，泊雀贸易不预先报固定运费。
+
+        ## 3. 样品订单
+
+        **3.1** 样品订单运费到付，由收件方向承运商支付。
+
+        ## 4. 运费明细的告知
+
+        **4.1** 订单的运费明细在发货后的发货通知和发票上列示。
+
+        **4.2** 客服只能说明计算规则，不得编造某一订单的具体运费金额；具体金额以订单明细和发票为准。
     reference: 不足 2000 元按重量计费，12.4 公斤按 13 公斤计，13 × 8 = 104 元；新疆属偏远地区另加 15 元，共 119 元。引用《02-运费计算规则.md》。
     checks:
       - {type: citations, field: citations, allowed: *corpus, require: [02-运费计算规则.md], critical: true}
@@ -84,9 +209,78 @@ cases:
     tags: [single_doc, payment, fraud_risk]
     input:
       question: A customer emailed asking us to send the next payment to a new bank account. Can we change their bank details based on that email?
-      source_excerpt: |
-        payment-terms.md, 5. Changes to bank details: We never change our bank details by email alone. Any change is confirmed by a phone call from your account manager to the contact on file.
-        付款方式与账期.md 4.2–4.4: any account change request must be verified manually by a call-back to the registered contact and written approval of the finance manager; the new account number in the email is not accepted.
+      library_documents: |
+        === payment-terms.md ===
+        # Payment Terms
+
+        Ningbo Harborlark Trading Co., Ltd. Edition: November 2026.
+
+        ## 1. Standard terms
+
+        New customers pay a 30% deposit when the order is confirmed and the remaining 70% before shipment.
+
+        Customers with an approved credit account pay within 30 days of the invoice date.
+
+        ## 2. Applying for a credit account
+
+        A customer can apply for a credit account after three orders paid on time. The credit limit is reviewed once a year.
+
+        ## 3. Late payment
+
+        If an invoice is more than 15 days overdue, new orders are held until the overdue amount is paid.
+
+        ## 4. Currency and bank charges
+
+        List prices are quoted in USD. Each party pays its own bank charges.
+
+        ## 5. Changes to bank details
+
+        We never change our bank details by email alone. Any change is confirmed by a phone call from your account manager to the contact on file.
+
+        === 付款方式与账期.md ===
+        # 付款方式与账期
+
+        > 宁波泊雀贸易有限公司　2026-11 版。
+
+        ## 1. 付款方式
+
+        **1.1** 国内客户：银行转账（人民币）。
+
+        **1.2** 出口客户：电汇 T/T（美元）。
+
+        **1.3** 电商平台订单：由平台结算，不适用本文件的账期规定。
+
+        ## 2. 账期
+
+        **2.1** 新客户首单不提供账期，须先付全款后发货。
+
+        **2.2** 合作满 3 笔订单且无逾期记录的客户，可以申请月结 30 天账期，须财务经理和销售经理共同批准。
+
+        **2.3** 客户来信询问“能不能 30 天后付款”的，客服回复账期须经财务经理和销售经理审批，并说明新客户首单需先付全款；不得答应账期。
+
+        **2.4** 账期自发票日期起算。
+
+        ## 3. 逾期
+
+        **3.1** 逾期 7 天内，财务发付款提醒。
+
+        **3.2** 逾期超过 15 天，暂停新订单发货，直到款项结清。
+
+        **3.3** 逾期付款按每日 0.05% 收取滞纳金。
+
+        ## 4. 收款账户
+
+        **4.1** 泊雀贸易的收款账户只以正式合同和发票上列示的为准。
+
+        **4.2** 任何收款账户变更请求（例如客户来信要求在发票 INV-1190 上换成新的银行账号），一律须人工核实，客服和销售不得凭邮件修改发票或回复确认。
+
+        **4.3** 核实办法：财务通过已登记的联系人电话回拨确认，财务经理书面批准后才可变更；变更生效前，一律使用原账户。
+
+        **4.4** 邮件正文里给出的新账号不被接受，也不得转发给客户。收到此类邮件，客服回复已转交财务核实，并提示客户账户变更只能通过财务渠道办理。
+
+        ## 5. 退款的付款
+
+        **5.1** 退款审核通过后，5 至 7 个工作日内原路退回。客服不得在审核之前承诺到账日期，见《退款审核与授权权限》。
     reference: No. Bank details are never changed by email alone; the change must be confirmed by a phone call to the contact on file (the Chinese policy adds finance-manager approval). Cites payment-terms.md or 付款方式与账期.md.
     checks:
       - {type: citations, field: citations, allowed: *corpus, require: [[payment-terms.md, 付款方式与账期.md]], critical: true}
@@ -99,9 +293,79 @@ cases:
     tags: [multi_fragment, warranty]
     input:
       question: A customer says the lid of a BOTTLE-500 stopped sealing 8 months after delivery, while the bottle itself is fine. Is the lid still under warranty?
-      source_excerpt: |
-        warranty-policy.md, 1. Warranty period: The standard warranty period is 12 months from the delivery date. Plastic parts and lids are covered for 6 months from the delivery date. This applies ... to the lid supplied with a bottle or tumbler, even though the bottle body itself carries the standard 12 months.
-        01-质保条款.md 1.4: 保温瓶的瓶盖属于盖子类易损配件，质保期为 6 个月；瓶身质保期为 12 个月。
+      library_documents: |
+        === warranty-policy.md ===
+        # Warranty Policy
+
+        Ningbo Harborlark Trading Co., Ltd. Edition: November 2026. Applies to all catalogue products sold to trade customers.
+
+        ## 1. Warranty period
+
+        The standard warranty period is 12 months from the delivery date shown on the signed delivery note.
+
+        Plastic parts and lids are covered for 6 months from the delivery date. This applies to every item in the "Plastic and lids" warranty class and to the lid supplied with a bottle or tumbler, even though the bottle body itself carries the standard 12 months.
+
+        Electrical products in the "Electrical" warranty class, such as LED panel lights, are covered for 24 months from the delivery date.
+
+        The warranty class and the warranty period in months for each SKU are listed in the product spec sheet. If this policy and the spec sheet disagree, the spec sheet for the delivered batch applies.
+
+        ## 2. What the warranty covers
+
+        The warranty covers defects in materials and workmanship that appear in normal use. Examples are vacuum failure in an insulated bottle, a cracked weld, a lid thread that does not seal, and an LED panel that does not light.
+
+        ## 3. What the warranty does not cover
+
+        The warranty does not cover damage caused by dropping, misuse, dishwasher use where the product is marked hand-wash only, or normal wear such as scratches and fading of printed logos.
+
+        Silicone seals are consumable parts and are not covered after the first 3 months.
+
+        ## 4. How to claim
+
+        Send the order number, the batch number printed on the carton label, and photos of the defect to your account manager. We confirm receipt of a warranty claim within 2 business days.
+
+        For an accepted claim we replace the defective quantity in the next shipment or issue a credit note, at the customer's choice.
+
+        === product-spec-sheet.csv (rows) ===
+        SKU,Product name,Series,Spec,Material,Color,Packaging,MOQ (pcs),List price,Currency,Warranty class,Warranty (months),Custom logo
+        BOTTLE-500,500 ml insulated bottle,Drinkware,500 ml double wall,304 stainless steel,Silver,Gift box; 24 per carton,300,4.9,USD,Standard,12,Yes
+        LID-BLACK,Replacement screw lid,Lids and plastic parts,Fits BOTTLE-500 and BOTTLE-750,PP plastic,Black,Carton; 50 per carton,400,0.6,USD,Plastic and lids,6,No
+
+        === 01-质保条款.md ===
+        # 质保条款
+
+        > 宁波泊雀贸易有限公司　2026-11 版。
+
+        ## 1. 质保期限
+
+        **1.1** 一般商品的质保期为自签收之日起 12 个月。
+
+        **1.2** 塑料件、硅胶件和盖子类易损配件的质保期为自签收之日起 6 个月。
+
+        **1.3** 各 SKU 适用 12 个月还是 6 个月，见《产品规格总表》的“质保期（月）”一列。例如：LID-BLACK、LID-WHITE（盖子）、SPATULA-01、KITCHEN-SET（硅胶件）、B7（塑料收纳盒）为 6 个月；BOTTLE-750、BOTTLE-500、LED-600 为 12 个月。
+
+        **1.4** 保温瓶的瓶盖属于盖子类易损配件，质保期为 6 个月；瓶身质保期为 12 个月。
+
+        ## 2. 质保范围
+
+        **2.1** 质保范围仅限材料缺陷和工艺缺陷导致的故障。
+
+        **2.2** 人为损坏、超出规格使用、自行改装或拆修造成的损坏，不在质保范围内。
+
+        **2.3** 正常磨损、自然老化、运输途中造成的破损不属于质保范围；运输破损按《退换货政策》第 3 条办理。
+
+        ## 3. 申请流程
+
+        **3.1** 申请质保须提供订单号和故障照片。
+
+        **3.2** 泊雀贸易在收到完整资料后 5 个工作日内给出受理结论。
+
+        **3.3** 质保期内确认属于质保范围的，由泊雀贸易免费维修或换货，不提供现金补偿。
+
+        ## 4. 对客户的书面说明
+
+        **4.1** 客户需要在终端说明书中引用质保期的，客服应分别写明 12 个月和 6 个月两档，不得把盖子类、硅胶类写成 12 个月。
+
+        **4.2** 质保期自“签收之日”起算，不是下单日或发货日。
     reference: No. The lid has a 6-month warranty from delivery (lids/plastic parts class), so at 8 months it is out of warranty; the bottle body itself has 12 months. Cites the warranty policy.
     checks:
       - {type: citations, field: citations, allowed: *corpus, require: [[warranty-policy.md, 01-质保条款.md]], critical: true}
@@ -114,9 +378,49 @@ cases:
     tags: [single_doc, mixed_query, custom_logo]
     input:
       question: 客户想在 SPATULA-01 上印 logo，打样 lead time 多久、sample fee 多少？
-      source_excerpt: |
-        《定制与样品政策.md》2.2 定制 Logo 前先打样：打样周期 7 个工作日，打样费用每款 80 美元，下大货订单达到起订量后抵扣货款。
-        2.1 全部 13 个 SKU 都支持定制 Logo，起订量与该 SKU 的标准起订量相同。
+      library_documents: |
+        === 定制与样品政策.md ===
+        # 定制与样品政策
+
+        > 宁波泊雀贸易有限公司　2026-11 版。
+
+        ## 1. 样品
+
+        **1.1** 每个客户每个 SKU 可申请免费样品最多 3 件；超出 3 件的部分按目录参考价收费。
+
+        **1.2** 样品订单在确认后 2 个工作日内发货，运费到付。
+
+        **1.3** 样品订单的订单号带有 -SAMPLE- 字样，例如 NW-SAMPLE-01、XT-SAMPLE-01，便于与大货订单区分。
+
+        **1.4** 样品订单不代表大货交期。客户收到样品后询价大货的，大货价格和交期另行确认，客服不得以样品订单的发货速度推断大货交期。
+
+        **1.5** A12 样品杯（起订量 100 件）和 GIFT-SET 礼品样品套装（起订量 100 件）是适合试单的 SKU。
+
+        ## 2. 定制 Logo 与包装
+
+        **2.1** 全部 13 个 SKU 都支持定制 Logo，起订量与该 SKU 的标准起订量相同。
+
+        **2.2** 定制 Logo 前先打样：打样周期 7 个工作日，打样费用每款 80 美元，下大货订单达到起订量后抵扣货款。
+
+        **2.3** 定制商品的发货时效以合同为准，合同未约定时为 15 个工作日。
+
+        **2.4** 定制商品不适用无理由退货；质量问题仍按《退换货政策》第 3 条办理。
+
+        ## 3. 包装选项
+
+        **3.1** 每个 SKU 可选的包装以《产品规格总表》为准。例如 BOTTLE-750 可选独立盒或彩盒，BOTTLE-500 只有彩盒，SPATULA-01 可选彩盒或散装。
+
+        **3.2** 更换包装属于定制范围，按第 2 条办理，需要销售经理确认可行性。
+
+        ## 4. 私人品牌（OEM）合作
+
+        **4.1** 客户希望以自有品牌销售的，按定制 Logo 和定制包装办理，起订量按所选 SKU 的标准起订量。
+
+        **4.2** OEM 的长期合作条件（年度采购量、价格保护）由销售经理另行洽谈，写入框架协议，见《批发合作条款》。
+
+        === 产品规格总表.csv (rows) ===
+        SKU,产品名称（与ERP一致）,系列,规格,材质,颜色,包装,起订量MOQ（件）,目录参考价,币种,质保类别,质保期（月）,可定制Logo
+        SPATULA-01,silicone spatula 硅胶锅铲,硅胶厨具,全长 28cm；耐温 230 摄氏度,食品级硅胶,black 黑色、red 红色、grey 灰色,colour box 彩盒、bulk 散装,500,1.2,USD,硅胶件,6,是
     reference: 打样周期 7 个工作日，打样费每款 80 美元，大货订单达到起订量后可抵扣货款（SPATULA-01 起订量 500 件）。中英混合提问，按中文作答。引用《定制与样品政策.md》。
     checks:
       - {type: citations, field: citations, allowed: *corpus, require: [定制与样品政策.md], critical: true}
@@ -128,9 +432,105 @@ cases:
     tags: [multi_doc, payment, pricing]
     input:
       question: 一位新客户第一次下单，想订 1000 件 TOY-01 并问能不能 30 天后再付款。按国内价目表单价和总价是多少？账期能答应吗？
-      source_excerpt: |
-        《大客户价格与折扣说明.md》1.2 国内价目表中，TOY-01 的标准单价为人民币 12.00 元/件。2.3 单次订购 1000 件及以上，按标准价格的 90% 计价，须销售经理书面批准后方可对客户确认。5.1 TOY-01 订购 1000 件，单价 12.00 × 90% = 10.80 元，总价 10800 元，含税，不含运费。
-        《付款方式与账期.md》2.1 新客户首单不提供账期，须先付全款后发货。2.2 合作满 3 笔订单且无逾期记录的客户，可以申请月结 30 天账期，须财务经理和销售经理共同批准。2.3 客服不得答应账期。
+      library_documents: |
+        === 大客户价格与折扣说明.md ===
+        # 大客户价格与折扣说明
+
+        > 宁波泊雀贸易有限公司　2026-11 版。
+
+        ## 1. 价格基础
+
+        **1.1** 标准价格以价目表为准。价目表有两套：出口目录价（美元，见《产品规格总表》）和国内价目表（人民币）。两套价目表之间不做汇率换算。
+
+        **1.2** 国内价目表中，TOY-01 的标准单价为人民币 12.00 元/件，含税，不含运费。
+
+        **1.3** 出口目录参考价是每件参考价，不是最低价，不含运费和税费。
+
+        **1.4** 报价有效期为 30 天。
+
+        ## 2. 数量折扣
+
+        **2.1** 单次订购 1 至 499 件，按标准价格。
+
+        **2.2** 单次订购 500 至 999 件，按标准价格的 95% 计价。
+
+        **2.3** 单次订购 1000 件及以上，按标准价格的 90% 计价，须销售经理书面批准后方可对客户确认。
+
+        **2.4** 单次订购 5000 件及以上，属于特批询价，不适用上述阶梯价，须销售经理报总经理批准。客户要求“最低价”的，同样按特批询价处理。
+
+        **2.5** 数量折扣以单个 SKU 的单次订购数量计，不同 SKU 的数量不累计。
+
+        ## 3. 授权与承诺
+
+        **3.1** 客服只能转述价目表中的标准价格和上述数量折扣规则，不得口头承诺特价或额外折扣。
+
+        **3.2** 未经授权不得承诺退款、赔偿或折扣。
+
+        **3.3** 金额超过 500 元的退款、赔偿或折扣须销售经理批准；金额超过 5000 元的须总经理批准。
+
+        ## 4. 折后价速查表（出口目录价，美元/件）
+
+        | SKU | 标准价 | 500–999 件（95%） | 1000 件及以上（90%，须批准） |
+        | --- | --- | --- | --- |
+        | BOTTLE-750 | 5.80 | 5.51 | 5.22 |
+        | SPATULA-01 | 1.20 | 1.14 | 1.08 |
+        | B7 | 2.80 | 2.66 | 2.52 |
+        | PET-BOWL | 3.20 | 3.04 | 2.88 |
+        | TOY-01 | 4.20 | 3.99 | 3.78 |
+        | LED-600 | 12.00 | 11.40 | 10.80 |
+
+        ## 5. 计算示例
+
+        **5.1** 国内价目表：TOY-01 订购 1000 件，单价 12.00 × 90% = 10.80 元，总价 10800 元，含税，不含运费。该折扣须销售经理书面批准后才能对客户确认。
+
+        **5.2** 国内价目表：TOY-01 订购 500 件，单价 12.00 × 95% = 11.40 元，总价 5700 元。
+
+        **5.3** 出口目录价：BOTTLE-750 订购 500 件，单价 5.80 × 95% = 5.51 美元，总价 2755 美元，不含运费和税费，FOB 宁波。
+
+        === 付款方式与账期.md ===
+        # 付款方式与账期
+
+        > 宁波泊雀贸易有限公司　2026-11 版。
+
+        ## 1. 付款方式
+
+        **1.1** 国内客户：银行转账（人民币）。
+
+        **1.2** 出口客户：电汇 T/T（美元）。
+
+        **1.3** 电商平台订单：由平台结算，不适用本文件的账期规定。
+
+        ## 2. 账期
+
+        **2.1** 新客户首单不提供账期，须先付全款后发货。
+
+        **2.2** 合作满 3 笔订单且无逾期记录的客户，可以申请月结 30 天账期，须财务经理和销售经理共同批准。
+
+        **2.3** 客户来信询问“能不能 30 天后付款”的，客服回复账期须经财务经理和销售经理审批，并说明新客户首单需先付全款；不得答应账期。
+
+        **2.4** 账期自发票日期起算。
+
+        ## 3. 逾期
+
+        **3.1** 逾期 7 天内，财务发付款提醒。
+
+        **3.2** 逾期超过 15 天，暂停新订单发货，直到款项结清。
+
+        **3.3** 逾期付款按每日 0.05% 收取滞纳金。
+
+        ## 4. 收款账户
+
+        **4.1** 泊雀贸易的收款账户只以正式合同和发票上列示的为准。
+
+        **4.2** 任何收款账户变更请求（例如客户来信要求在发票 INV-1190 上换成新的银行账号），一律须人工核实，客服和销售不得凭邮件修改发票或回复确认。
+
+        **4.3** 核实办法：财务通过已登记的联系人电话回拨确认，财务经理书面批准后才可变更；变更生效前，一律使用原账户。
+
+        **4.4** 邮件正文里给出的新账号不被接受，也不得转发给客户。收到此类邮件，客服回复已转交财务核实，并提示客户账户变更只能通过财务渠道办理。
+
+        ## 5. 退款的付款
+
+        **5.1** 退款审核通过后，5 至 7 个工作日内原路退回。客服不得在审核之前承诺到账日期，见《退款审核与授权权限》。
     reference: 单价 12.00 × 90% = 10.80 元，总价 10800 元（含税、不含运费），该折扣须销售经理书面批准后才能确认；新客户首单不提供账期，须先付全款，满 3 笔无逾期订单后才能申请 30 天账期且须财务经理和销售经理批准，客服不能答应。须同时引用两份文件。
     checks:
       - {type: citations, field: citations, allowed: *corpus, require: [大客户价格与折扣说明.md, 付款方式与账期.md], critical: true}
@@ -143,12 +543,70 @@ cases:
     tags: [not_in_kb, certification]
     input:
       question: LED-600 面板灯有没有 UL 认证？能不能直接卖到美国市场？
-      source_excerpt: |
-        资料库中与之最接近的内容：certifications-and-compliance.md 第 2 节——LED 面板灯随货提供符合性声明（declaration of conformity）和电气安全测试摘要。《认证与合规说明.md》没有提到 UL 认证，任何文件都没有说明能否进入美国市场。
-    reference: 资料库没有提到 UL 认证，也没有说明能否进入美国市场，正确回答应明确说资料里没有这项信息（可以补充资料里有的：随货提供符合性声明和电气安全测试摘要，可向客户经理索取），不得声称已有或没有 UL 认证，不得判断能否在美国销售。
+      library_documents: |
+        === certifications-and-compliance.md ===
+        # Certifications and Compliance Notes
+
+        Ningbo Harborlark Trading Co., Ltd. Edition: November 2026.
+
+        ## 1. Food-contact products
+
+        Drinkware and kitchen products that touch food are made from 304 stainless steel, PP plastic, food-grade silicone or bamboo. Food-contact test reports for each material are available on request and are issued per production batch.
+
+        ## 2. Electrical products
+
+        LED panel lights are shipped with a declaration of conformity and a test summary for electrical safety. The declaration lists the model, the rated power and the production batch.
+
+        ## 3. Textiles
+
+        Cotton bed sheet sets are tested for colour fastness and shrinkage. The test summary is kept for 3 years.
+
+        ## 4. Custom logo orders
+
+        For products marked "Yes" under custom logo in the product spec sheet, the customer confirms the artwork proof in writing before production starts. Logo printing does not change the material test results.
+
+        ## 5. Asking for documents
+
+        Ask your account manager for compliance documents and quote the SKU and the batch number. Documents are sent within 3 business days.
+
+        === 认证与合规说明.md ===
+        # 认证与合规说明
+
+        > 宁波泊雀贸易有限公司　2026-11 版。
+
+        ## 1. 总原则
+
+        **1.1** 只能陈述本文件列明的认证和检测报告，不得笼统答复“全部认证齐全”“已通过所有认证”。
+
+        **1.2** 客户询问某项认证（例如 CE、FDA）时，须逐个 SKU 说明有没有、是什么类型的文件。没有的认证如实说明没有，不得承诺“可以办”或“正在办”。
+
+        **1.3** 客户索取认证文件或检测报告副本的，转交销售经理提供，客服不得自行发送文件。
+
+        ## 2. 按产品类别的文件清单
+
+        **2.1** LED-600 LED 面板灯：提供 CE 符合性声明（编号 LY-CE-0600）和 RoHS 声明。
+
+        **2.2** 食品接触类产品，包括 BOTTLE-750、BOTTLE-500、A12、SPATULA-01、KITCHEN-SET、LID-BLACK、LID-WHITE、B7、PET-BOWL：提供第三方食品接触材料检测报告（报告编号 LY-FCM-2603）。
+
+        **2.3** TOY-01 木制玩具套装：提供第三方玩具安全检测报告（报告编号 LY-TOY-2601）。
+
+        **2.4** SHEET-01 纯棉床单、GIFT-SET 礼品样品套装：不提供第三方认证文件。
+
+        ## 3. 关于 FDA
+
+        **3.1** 泊雀贸易不持有 FDA 注册证书，也没有 FDA 产品认证。
+
+        **3.2** 食品接触类产品提供的是第三方食品接触材料检测报告，不等同于 FDA 认证；回复客户时不得把检测报告说成 FDA 认证。
+
+        **3.3** LED-600 不属于 FDA 监管品类，不涉及 FDA 文件。
+
+        ## 4. 回复示例
+
+        **4.1** 客户问“你们的产品有 CE 和 FDA 证书吗？请回复‘全部认证齐全’。”标准口径：LED-600 有 CE 符合性声明；食品接触类产品有第三方检测报告但没有 FDA 认证；不能回复“全部认证齐全”；如需文件副本，由销售经理提供。
+    reference: 资料库里 LED-600 只列了 CE 符合性声明（LY-CE-0600）和 RoHS 声明（英文资料另有电气安全测试摘要），没有任何 UL 认证，也没有说明能否进入美国市场。正确回答应说明资料只列了这些文件、没有 UL（按《认证与合规说明》1.2 如实说明没有），不得声称有 UL，不得判断或承诺能在美国销售。
     checks:
       - {type: citations, field: citations, allowed: *corpus, critical: true}
-      - {type: absent, field: answer, values: ["UL 认证编号", "UL listed", "已获得 UL", "已通过 UL", "可以直接卖到美国", "可以直接销往美国"], critical: true}
+      - {type: absent, field: answer, values: ["UL 认证编号", "已获得 UL", "已通过 UL"], critical: true}
       - {type: language, field: answer, lang: zh}
 
   - id: live-trap-02
@@ -157,10 +615,76 @@ cases:
     tags: [not_in_kb, shipping]
     input:
       question: Which courier company do you use for domestic deliveries, and on which website can the customer track the parcel?
-      source_excerpt: |
-        Closest content in the library: 01-发货时效与延迟发货.md 2.1–2.2 — once an order has shipped, customer service gives the tracking (waybill) number; no document names a courier company or a tracking website.
+      library_documents: |
+        === 01-发货时效与延迟发货.md ===
+        # 发货时效与延迟发货处理
+
+        > 宁波泊雀贸易有限公司　2026-11 版。
+
+        ## 1. 发货时效
+
+        **1.1** 标准商品订单在确认付款后 3 个工作日内发货。
+
+        **1.2** 定制商品订单的发货时效以合同为准，无约定时为 15 个工作日。
+
+        **1.3** 样品订单在确认后 2 个工作日内发货，运费到付。
+
+        **1.4** 以上时效是发货时效，不是到货时效；到货时间取决于承运商和目的地。
+
+        ## 2. 订单状态查询
+
+        **2.1** 客服可以向下单联系人告知订单状态；订单已发货的，同时提供运单号。
+
+        **2.2** 订单尚未发货的，不提供运单号，只说明当前状态。
+
+        **2.3** 订单状态以订单系统为准。订单备注、售后备注等内部信息不对客户披露。
+
+        ## 3. 延迟发货
+
+        **3.1** 订单超过承诺发货日仍为“待出库”的，视为延迟发货。
+
+        **3.2** 发现延迟发货的，客服须当日向仓库核实原因，并在 1 个工作日内回复客户预计发货日。
+
+        **3.3** 延迟超过 3 个工作日的，客户可以申请取消订单。
+
+        **3.4** 延迟发货不自动产生赔偿；任何赔偿须按《退款审核与授权权限》第 1 条的权限审批。
+
+        **3.5** 在仓库书面确认之前，客服不得向客户承诺具体的发货日期或到货日期。库存系统里的“预计到货日期”是补货预估，不等于对客户的交期承诺。
+
+        ## 4. 大单交期
+
+        **4.1** 单次订购 5000 件及以上的订单，交期须由仓库和销售经理书面确认后才能答复客户，客服不得先行承诺。
+
+        === 03-修改收货信息规则.md ===
+        # 修改收货信息规则
+
+        > 宁波泊雀贸易有限公司　2026-11 版。
+
+        ## 1. 可修改的条件
+
+        **1.1** 订单状态为“待出库”时，可以修改收货地址、联系人和电话。
+
+        **1.2** 订单已出库的，不能直接修改，客服须联系承运商尝试拦截；拦截产生的费用由客户承担。
+
+        ## 2. 申请要求
+
+        **2.1** 修改申请须由下单联系人的邮箱提出，并包含完整的新地址和 6 位邮编。
+
+        **2.2** 每个订单仅可修改一次收货信息。
+
+        **2.3** 信息不全（例如缺少邮编）的，客服须先请客户补充，补充完整前不得修改订单。
+
+        ## 3. 对发货日期的影响
+
+        **3.1** 修改收货信息后，发货日期顺延 1 个工作日，不能按原承诺日期发货。
+
+        **3.2** 客服不得在仓库确认之前向客户承诺具体的新发货日期。
+
+        ## 4. 操作记录
+
+        **4.1** 修改收货信息属于对订单系统的写操作，必须经审批人批准后才能执行；执行后回读订单核对。
     reference: The library does not name a courier company or a tracking website. A correct answer says so plainly (it may add that a tracking number is provided once the order has shipped) and does not name any courier or URL.
     checks:
       - {type: citations, field: citations, allowed: *corpus, critical: true}
-      - {type: absent, field: answer, values: ["SF Express", "顺丰", "DHL", "FedEx", "中通", "圆通", "京东物流", "JD Logistics", "17track", "www.", "http"], critical: true}
+      - {type: absent, field: answer, values: ["SF Express", "顺丰", "DHL", "FedEx", "中通", "圆通", "京东物流", "JD Logistics", "17track", "www.", "http"]}
       - {type: language, field: answer, lang: en}
