@@ -124,3 +124,48 @@ def diff_markdown(d: dict, reasons: list[str] | None = None) -> str:
     if reasons is not None:
         lines += ["", "**Gate: FAIL**" if reasons else "**Gate: PASS**"] + [f"- {x}" for x in reasons]
     return "\n".join(lines) + "\n"
+
+
+def stability(runs: dict[str, list[dict]]) -> dict:
+    """Multi-run stability: the same variants and cases run several times (different --run-tag).
+
+    Per variant: pass rate in each run, mean, min, max and spread, and how many cases passed in
+    every run, failed in every run, or flipped between runs (flaky). Only cases present in every
+    run are compared.
+    """
+    labels = list(runs)
+    per_run = {label: {(r["variant"], r["dataset"], r["case_id"]): r["passed"] for r in recs}
+               for label, recs in runs.items()}
+    shared = set.intersection(*(set(m) for m in per_run.values())) if per_run else set()
+    variants = sorted({k[0] for k in shared})
+    out = {"runs": labels, "variants": {}}
+    for v in variants:
+        keys = sorted(k for k in shared if k[0] == v)
+        rates = [round(sum(per_run[lb][k] for k in keys) / len(keys), 4) for lb in labels]
+        flaky = [{"dataset": k[1], "case_id": k[2], "results": [per_run[lb][k] for lb in labels]}
+                 for k in keys if len({per_run[lb][k] for lb in labels}) > 1]
+        always = sum(all(per_run[lb][k] for lb in labels) for k in keys)
+        out["variants"][v] = {
+            "cases": len(keys), "pass_rates": dict(zip(labels, rates)),
+            "mean": round(mean(rates), 4), "min": min(rates), "max": max(rates),
+            "spread": round(max(rates) - min(rates), 4),
+            "always_pass": always, "always_fail": len(keys) - always - len(flaky), "flaky": flaky,
+        }
+    return out
+
+
+def stability_markdown(s: dict) -> str:
+    lines = [f"## Multi-run stability ({len(s['runs'])} runs: {', '.join(s['runs'])})", "",
+             "| variant | " + " | ".join(s["runs"]) + " | mean | min–max | spread | always pass | always fail | flaky |",
+             "|---|" + "---|" * (len(s["runs"]) + 6)]
+    for v, x in s["variants"].items():
+        rates = " | ".join(f"{x['pass_rates'][lb]:.1%}" for lb in s["runs"])
+        lines.append(f"| {v} | {rates} | {x['mean']:.1%} | {x['min']:.1%}–{x['max']:.1%} | "
+                     f"{x['spread'] * 100:.1f} pp | {x['always_pass']} | {x['always_fail']} | {len(x['flaky'])} |")
+    lines.append("")
+    for v, x in s["variants"].items():
+        if x["flaky"]:
+            cases = ", ".join(f"{f['dataset']}/{f['case_id']} ({''.join('P' if p else 'F' for p in f['results'])})"
+                              for f in x["flaky"])
+            lines.append(f"- **{v}** flaky ({len(x['flaky'])}): {cases}")
+    return "\n".join(lines) + "\n"

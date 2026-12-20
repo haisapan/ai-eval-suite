@@ -1,0 +1,46 @@
+# Live black-box run against the public knowledge-base trial at kb.yoitao.com (anonymous visitor).
+# The site allows 10 questions per visitor and 20 per IP per day, 150 site-wide, 5 at once, so this
+# config runs 8 questions one at a time. `targets` is the whitelist: a model entry with
+# provider http_target names a target id and can never carry its own URL.
+targets:
+  kb-yoitao:
+    base_url: https://kb.yoitao.com
+    session_path: /api/me                       # anonymous visitor cookie (kb_visitor)
+    ask_path: /api/conversations
+    ask_body: {solutionId: kb-qa-fast}          # the public "knowledge-base Q&A (fast)" flow
+    question_field: text
+    id_path: conversationId
+    poll_path: "/api/conversations/{id}?afterSeq=1000000"   # rounds only, no transcript
+    poll_interval_s: 3
+    done_path: rounds.-1.finishedAt
+    status_path: rounds.-1.receipt.status
+    ok_status: done
+    answer_path: rounds.-1.receipt.answer
+    citations_path: rounds.-1.sources[].title
+    quotes_path: rounds.-1.receipt.citations[].quote
+    input_tokens_path: rounds.-1.usage.inputTokens
+    output_tokens_path: rounds.-1.usage.outputTokens
+    timeout_s: 150                              # the agent searches, opens and cites before answering
+    max_response_bytes: 65536
+
+datasets:
+  - datasets/kb_live_eval.yaml
+
+prompts:
+  - prompts/live_passthrough.yaml
+
+models:
+  - {id: kb-yoitao-live, provider: http_target, target: kb-yoitao}
+
+judge:
+  id: kimi-k2.5-judge
+  provider: openai_compatible
+  model: moonshotai/kimi-k2.5
+  base_url: https://openrouter.ai/api/v1
+  api_key_env: OPENROUTER_API_KEY
+  price_per_mtok: {input: 0.60, output: 3.00}
+  params: {temperature: 0, max_tokens: 900, reasoning: {enabled: false}}
+
+concurrency: 1
+cache_dir: .cache
+review_sample_size: 0

@@ -1,34 +1,49 @@
 from pathlib import Path
 
 import pytest
+import yaml
 
 from eval_suite.dataset import DatasetError, load_dataset
 from eval_suite.runner import build_messages, load_prompt
 
 ROOT = Path(__file__).resolve().parents[1]
-DATASETS = sorted((ROOT / "datasets").glob("*.yaml"))
-PROMPTS = sorted((ROOT / "prompts").glob("*.yaml"))
+CONFIGS = [yaml.safe_load((ROOT / name).read_text(encoding="utf-8")) for name in ("eval.yaml", "eval.kb-live.yaml")]
+PAIRS = [(ROOT / p, ROOT / d) for cfg in CONFIGS for p in cfg["prompts"] for d in cfg["datasets"]]
+GOLDEN = [ROOT / d for d in CONFIGS[0]["datasets"]]
+LIVE = ROOT / "datasets" / "kb_live_eval.yaml"
 BANNED = ("demo", "fake", "mock", "test", "lorem")
 
 
-@pytest.mark.parametrize("path", DATASETS, ids=lambda p: p.stem)
-def test_golden_sets_are_complete_and_clean(path):
+def test_every_dataset_and_prompt_is_in_a_config():
+    assert {d for _, d in PAIRS} == set((ROOT / "datasets").glob("*.yaml"))
+    assert {p for p, _ in PAIRS} == set((ROOT / "prompts").glob("*.yaml"))
+
+
+@pytest.mark.parametrize("path", GOLDEN + [LIVE], ids=lambda p: p.stem)
+def test_sets_are_complete_and_clean(path):
     ds = load_dataset(path)
-    assert len(ds.cases) == 12
+    assert len(ds.cases) == (8 if path == LIVE else 12)
     assert {c.language for c in ds.cases} == {"zh", "en", "bilingual"}
     assert all(c.reference and c.checks for c in ds.cases)
     text = path.read_text(encoding="utf-8").lower()
     assert not [w for w in BANNED if w in text], "sample data must read like real business data"
 
 
-@pytest.mark.parametrize("prompt", PROMPTS, ids=lambda p: p.stem)
-def test_every_prompt_renders_every_case(prompt):
+def test_live_set_fits_the_visitor_quota():
+    ds = load_dataset(LIVE)
+    assert len(ds.cases) <= 9  # the site allows 10 questions per visitor per day
+    assert sum(c.category == "refusal_trap" for c in ds.cases) == 2
+    for c in ds.cases:  # every citation check verifies against the target's own corpus
+        assert all("allowed" in ch for ch in c.checks if ch["type"] == "citations")
+
+
+@pytest.mark.parametrize("prompt,path", PAIRS, ids=lambda p: p.stem)
+def test_every_prompt_renders_every_case(prompt, path):
     pv = load_prompt(prompt)
-    for path in DATASETS:
-        ds = load_dataset(path)
-        for case in ds.cases:
-            system, user = build_messages(pv, ds.name, case)
-            assert "{{" not in system["content"] + user["content"]
+    ds = load_dataset(path)
+    for case in ds.cases:
+        system, user = build_messages(pv, ds.name, case)
+        assert "{{" not in system["content"] + user["content"]
 
 
 def test_rag_cases_render_only_retrieved_documents():

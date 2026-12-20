@@ -1,0 +1,9 @@
+id: live_passthrough
+description: >
+  Black-box pass-through for a deployed system: only the user's question is sent, exactly as written.
+  The system under test brings its own instructions, retrieval and citations.
+json_mode: false
+tasks:
+  kb_live:
+    system: ""
+    user: "{{question}}"

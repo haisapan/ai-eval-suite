@@ -1,7 +1,28 @@
+# Python
 .venv/
-.cache/
+venv/
 __pycache__/
+*.py[cod]
 *.egg-info/
+build/
+dist/
 .pytest_cache/
-.env
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Request cache / checkpoints and scratch run output (committed runs live in reports/)
+.cache/
 results/
+
+# Secrets: keys come only from environment variables
+.env
+.env.*
+*.pem
+*.key
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/

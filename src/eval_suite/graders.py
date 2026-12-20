@@ -8,7 +8,8 @@ schema (always critical). Then each case-level check runs against a field path:
   absent     none of `values` appears          (forbidden promises, wrong SKU). Substring match, so
              list only phrases that stay wrong when negated ("无法为您办理退款" contains "为您办理退款").
   language   text language == `lang`           (zh | en, by CJK share)
-  citations  cited ids ⊆ retrieved ids, and ⊇ `require`
+  citations  cited ids ⊆ retrieved ids (or ⊆ `allowed`, the corpus of a live target that
+             returns its own citations), and ⊇ `require` (a group is an id or a list of alternatives)
   items      order lines match `expect` exactly (sku -> qty, unit when given)
   allowed    every value at `field` is in `values` (no SKU outside the catalog)
 
@@ -109,8 +110,12 @@ def _check(check: dict, answer: dict, case: Case) -> tuple[bool, str]:
         return got == check["lang"], f"detected {got}, expected {check['lang']}"
     if kind == "citations":
         cited = [str(c).strip("[] ") for c in (value or [])]
-        invented = [c for c in cited if c not in case.context_ids]
-        missing = [c for c in check.get("require", []) if c not in cited]
+        # `allowed` = the target's own corpus, for a live system that retrieves for itself;
+        # otherwise the ids the dataset says were retrieved for this case.
+        real = check["allowed"] if "allowed" in check else case.context_ids
+        invented = [c for c in cited if c not in real]
+        missing = [g for g in check.get("require", [])
+                   if not any(alt in cited for alt in (g if isinstance(g, list) else [g]))]
         ok = not invented and not missing
         return ok, f"cited {cited}; invented {invented}; missing {missing}"
     if kind == "items":

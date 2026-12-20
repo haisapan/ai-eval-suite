@@ -2,15 +2,19 @@
 
 The on-disk cache doubles as the checkpoint: each finished call is stored under
 the hash of its exact request, so an interrupted run resumes where it stopped and
-a changed prompt or model invalidates only the calls it affects.
+a changed prompt or model invalidates only the calls it affects. A non-empty
+`run_tag` salts that hash, so `--run-tag run-2` makes fresh calls for a repeat run
+(multi-run stability) while still resuming within that run.
 """
 
 from __future__ import annotations
 
 import asyncio
+import functools
 import hashlib
 import json
 import re
+import subprocess
 import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -53,16 +57,28 @@ def build_messages(prompt: PromptVersion, dataset: str, case: Case) -> list[dict
             {"role": "user", "content": render(task["user"], case.input).strip()}]
 
 
+@functools.cache
+def engine_version() -> str:
+    """Short git sha of the engine checkout, or "unknown" outside a git work tree."""
+    try:
+        out = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=Path(__file__).parent,
+                             capture_output=True, text=True, timeout=5)
+    except (OSError, subprocess.SubprocessError):
+        return "unknown"
+    return out.stdout.strip() or "unknown"
+
+
 class Cache:
-    def __init__(self, root: Path | None):
-        self.root = root
+    def __init__(self, root: Path | None, run_tag: str = ""):
+        self.root, self.run_tag = root, run_tag
         if root:
             root.mkdir(parents=True, exist_ok=True)
 
-    @staticmethod
-    def key(spec: ModelSpec, messages: list[dict], json_mode: bool) -> str:
-        blob = json.dumps([spec.provider, spec.base_url, spec.model, spec.params, messages, json_mode],
-                          ensure_ascii=False, sort_keys=True)
+    def key(self, spec: ModelSpec, messages: list[dict], json_mode: bool) -> str:
+        parts = [spec.provider, spec.base_url, spec.model, spec.params, messages, json_mode]
+        if self.run_tag:  # empty tag keeps the pre-salt keys, so old caches stay valid
+            parts.append({"run_tag": self.run_tag})
+        blob = json.dumps(parts, ensure_ascii=False, sort_keys=True)
         return hashlib.sha256(blob.encode()).hexdigest()
 
     def get(self, key: str) -> Completion | None:
@@ -75,7 +91,7 @@ class Cache:
 
 
 async def _call(provider: Provider, messages, json_mode, cache: Cache, sem: asyncio.Semaphore):
-    key = Cache.key(provider.spec, messages, json_mode)
+    key = cache.key(provider.spec, messages, json_mode)
     hit = cache.get(key)
     if hit:
         return hit, True
@@ -92,6 +108,7 @@ async def _evaluate(case: Case, ds: Dataset, prompt: PromptVersion, provider: Pr
               "category": case.category, "language": case.language, "tags": case.tags,
               "output": None, "error": None, "latency_ms": None, "input_tokens": 0,
               "output_tokens": 0, "cost_usd": 0.0, "cached": False, "checks": [],
+              "run_tag": cache.run_tag, "engine_version": engine_version(),
               "det_pass": False, "judge": None, "passed": False}
     messages = build_messages(prompt, ds.name, case)
     try:
@@ -118,14 +135,15 @@ async def _evaluate(case: Case, ds: Dataset, prompt: PromptVersion, provider: Pr
 
 async def run_eval(datasets: list[Dataset], prompts: list[PromptVersion], models: list[ModelSpec],
                    judge_spec: ModelSpec | None, cache_dir: Path | None, concurrency: int = 8,
-                   client: httpx.AsyncClient | None = None, limit: int | None = None) -> tuple[list[dict], dict]:
+                   client: httpx.AsyncClient | None = None, limit: int | None = None,
+                   run_tag: str = "") -> tuple[list[dict], dict]:
     own_client = client is None
     client = client or httpx.AsyncClient(timeout=httpx.Timeout(90.0))
     started = time.time()
     try:
         providers = [make_provider(m, client) for m in models]
         judge = make_provider(judge_spec, client) if judge_spec else None
-        cache, sem = Cache(cache_dir), asyncio.Semaphore(concurrency)
+        cache, sem = Cache(cache_dir, run_tag), asyncio.Semaphore(concurrency)
         jobs = [_evaluate(case, ds, prompt, prov, judge, cache, sem)
                 for prov in providers for prompt in prompts for ds in datasets
                 for case in ds.cases[:limit]]
@@ -135,6 +153,7 @@ async def run_eval(datasets: list[Dataset], prompts: list[PromptVersion], models
             await client.aclose()
     meta = {"started_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(started)),
             "wall_seconds": round(time.time() - started, 1),
+            "run_tag": run_tag, "engine_version": engine_version(),
             "models": [{"id": m.id, "provider": m.provider, "model": m.model,
                         "price_per_mtok": {"input": m.price_in, "output": m.price_out}} for m in models],
             "judge": {"id": judge_spec.id, "model": judge_spec.model} if judge_spec else None,
