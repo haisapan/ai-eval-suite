@@ -384,12 +384,13 @@ never written to the cache, results or report.
    `OPENROUTER_API_KEY`), applies the same gate, and uploads the HTML report, diffs, raw results and
    human-review sample.
 
-**Recorded runs (2026-12-20, this repository is private, links need access):**
+**Recorded runs:**
 
 | Run | Trigger | Result |
 |---|---|---|
-| [50591392410](https://github.com/haisapan/ai-eval-suite/actions/runs/50591392410) | push to `main` | ✓ unit-tests (44 passed) · ✓ regression-gate DeepSeek (Gate: PASS, 77.8% → 91.7%) |
-| [50591409472](https://github.com/haisapan/ai-eval-suite/actions/runs/50591409472) | dispatch, mode `gate`, all 3 models on `reports/run-2026-12-20` | ✓ DeepSeek PASS · ✗ Qwen FAIL (`critical regressions: rag-06`, exit 1) · ✗ Mistral FAIL (`pass rate 33.3% is below the 80.0% threshold`, `critical regressions: ord-09`, exit 1) |
+| [52528804208](https://github.com/haisapan/ai-eval-suite/actions/runs/52528804208) | push to `main` (rubric-v2 results, 2026-12-29) | ✓ unit-tests (60 passed) · ✓ regression-gate DeepSeek (Gate: PASS, 75.0% → 97.2%) |
+| [52529297806](https://github.com/haisapan/ai-eval-suite/actions/runs/52529297806) | dispatch, mode `gate`, all 3 models on `reports/run-2026-12-20` (rubric-v2) | ✓ DeepSeek PASS · ✗ Qwen FAIL (`critical regressions: rag-06`, exit 1) · ✗ Mistral FAIL (`pass rate 38.9% is below the 80.0% threshold`, `critical regressions: ord-09`, exit 1) |
+| [50591392410](https://github.com/haisapan/ai-eval-suite/actions/runs/50591392410), [50591409472](https://github.com/haisapan/ai-eval-suite/actions/runs/50591409472) | push and gate dispatch on the rubric-v1 results (2026-12-20) | same decisions: DeepSeek PASS (77.8% → 91.7%), Qwen FAIL (`rag-06`), Mistral FAIL (33.3%, `ord-09`) |
 
 ## Layout
 
