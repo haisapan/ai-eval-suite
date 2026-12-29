@@ -22,6 +22,7 @@ knowledge-base trial (a fictional trading company).
 
 | Evidence | Where |
 |---|---|
+| Live HTML report (same file as below) | [eval.yoitao.com](https://eval.yoitao.com) |
 | Single-file HTML report (comparison, 3-run stability, live target, calibration status) | [`reports/benchmark-report.html`](reports/benchmark-report.html) (opens offline) |
 | Regression diff and gate output, run 1 | [`reports/regression-diff.md`](reports/regression-diff.md) |
 | Multi-run stability (3 runs) | [`reports/stability-3runs.md`](reports/stability-3runs.md), [`.json`](reports/stability-3runs.json) |
