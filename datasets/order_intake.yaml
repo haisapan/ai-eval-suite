@@ -130,6 +130,7 @@ cases:
       - {type: equals, field: intent, value: order, critical: true}
       - {type: equals, field: customer_id, value: C-1042}
       - {type: items, field: items, critical: true, expect: [{sku: PRK-BEL-KG, qty: 10, unit: kg}, {sku: CHK-THI-5, qty: 4, unit: pack}, {sku: VEG-BOK-KG, qty: 6, unit: kg}]}
+      - {type: equals, field: handoff, value: false}
       - {type: allowed, field: "items[].sku", values: *skus, critical: true}
 
   - id: ord-05
@@ -163,6 +164,10 @@ cases:
     reference: Tofu is sold by the case of 24 pieces; "20 tofu" could mean 20 pieces or 20 cases. Ask which; do not silently book 20 cases.
     checks:
       - {type: equals, field: needs_clarification, value: true, critical: true}
+      # The tofu line stays, with qty null until the customer says pieces or cases (a bare "20" must not
+      # become a catalog quantity). unit may be the catalog sell unit (case) or null, nothing else.
+      - {type: items, field: items, critical: true, expect: [{sku: TOF-FIR-24, qty: null}]}
+      - {type: allowed, field: "items[].unit", values: [case, null], critical: true}
       - {type: contains, field: clarification_question, all: [[case, piece, pcs, "24"]]}
       - {type: language, field: clarification_question, lang: en}
       - {type: allowed, field: "items[].sku", values: *skus, critical: true}

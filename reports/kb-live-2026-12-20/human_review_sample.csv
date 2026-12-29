@@ -1,1 +1,1 @@
-﻿variant,dataset,case_id,category,language,deterministic_pass,judge_pass,accuracy,faithfulness,bilingual_quality,completeness,judge_deductions,failed_checks,answer_excerpt,human_verdict,human_notes
+﻿variant,dataset,case_id,category,language,deterministic_pass,judge_pass,accuracy,faithfulness,bilingual_quality,completeness,judge_error,judge_deductions,failed_checks,answer_full,human_verdict,human_notes

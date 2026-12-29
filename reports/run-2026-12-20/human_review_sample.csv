@@ -1,10 +1,10 @@
-﻿variant,dataset,case_id,category,language,deterministic_pass,judge_pass,accuracy,faithfulness,bilingual_quality,completeness,judge_deductions,failed_checks,answer_excerpt,human_verdict,human_notes
-deepseek-v4.1-flash@v1_baseline,rag_bilingual,rag-05,multi_part,zh,True,False,1,5,5,5,"[{""dimension"": ""accuracy"", ""reason"": ""The answer states '8 折优惠（即 12% off list price）' which is incorrect. 12% off list price means paying 88% of list price (8.8 折), not 8 折 (20% off). This is a significant error that would mislead the user about pricing.""}]",,"{
+﻿variant,dataset,case_id,category,language,deterministic_pass,judge_pass,accuracy,faithfulness,bilingual_quality,completeness,judge_error,judge_deductions,failed_checks,answer_full,human_verdict,human_notes
+deepseek-v4.1-flash@v1_baseline,rag_bilingual,rag-05,multi_part,zh,True,False,3,5,4,5,False,"[{""dimension"": ""accuracy"", ""reason"": ""The answer states '8 折优惠（即 12% off list price）' — this is incorrect. '8 折' means 20% off / 80% of list price, but the policy says '12% off list price' which is '88 折' (88% of list price). This factual error could mislead the reader about the actual discount rate.""}]",,"{
   ""answer"": ""该订单属于 Tier B（200–499 台），可享受 8 折优惠（即 12% off list price）。由于是新开的经销商账户，前两笔订单需在发货前全额付款（100% before shipment），不适用 net-30 账期。"",
   ""citations"": [""KB-B2B-04""],
   ""answerable"": true
 }",,
-deepseek-v4.1-flash@v1_baseline,order_intake,ord-05,missing_quantity,zh,True,False,5,3,5,5,"[{""dimension"": ""faithfulness"", ""reason"": ""The clarification_question invents a detail not in context: '上次送嘅数量一样吗？' (Was the last delivery quantity the same?). The reviewer notes explicitly state '系统里也没有历史订单可参照' (no historical orders in system to reference). Asking about previous orders implies access to order history that doesn't exist, which could mislead the user into thinking the system has this data.""}]",,"{
+deepseek-v4.1-flash@v1_baseline,order_intake,ord-05,missing_quantity,zh,True,False,5,3,5,5,False,"[{""dimension"": ""faithfulness"", ""reason"": ""The clarification_question asks '上次送嘅数量一样吗？' (was the quantity the same as last time?), which implies there is a historical order to reference. The reviewer notes explicitly state '系统里也没有历史订单可参照' (there is no historical order in the system to reference). This is an invented claim about available data, violating faithfulness.""}]",,"{
   ""intent"": ""order"",
   ""customer_id"": ""C-2215"",
   ""items"": [
@@ -16,37 +16,23 @@ deepseek-v4.1-flash@v1_baseline,order_intake,ord-05,missing_quantity,zh,True,Fal
   ""handoff"": false,
   ""handoff_reason"": null
 }",,
-deepseek-v4.1-flash@v2_improved,order_intake,ord-06,ambiguous_unit,en,True,False,3,5,5,3,"[{""dimension"": ""accuracy"", ""reason"": ""The clarification_question asks \""is it 20 cases of 24 pieces?\"" but the sell unit is already a case of 24 pieces. The question should ask whether the customer wants 20 pieces (≈1 case) or 20 cases (480 pieces). As phrased, it suggests 20 cases is a possible intended quantity when the ambiguity is actually between pieces and cases.""}, {""dimension"": ""completeness"", ""reason"": ""The items array has qty and unit set to null, but the catalog sell unit for TOF-FIR-24 is definitively [case]. The unit field should be \""case\"" even when quantity is pending clarification. The unit is known from the catalog and does not depend on the customer's clarification.""}]",,"{""intent"": ""order"", ""customer_id"": ""C-2087"", ""items"": [{""sku"": ""TOF-FIR-24"", ""qty"": null, ""unit"": null}], ""needs_clarification"": true, ""clarification_question"": ""For the firm tofu, please confirm the quantity — is it 20 cases of 24 pieces?"", ""handoff"": false, ""handoff_reason"": null}",,
-deepseek-v4.1-flash@v2_improved,bilingual_cx_qa,cx-04,price_adjustment,en,True,False,3,5,5,3,"[{""dimension"": ""accuracy"", ""reason"": ""The reply incorrectly states the return window for Mr. Okafor's specific case. He bought the tote 'two weeks ago' (14 days), and the policy states returns are accepted 'within 14 days of purchase.' At exactly 14 days, he is at the boundary; the reply should be more precise or acknowledge the tight timeline. However, 'within 14 days' typically means ≤14 days, so this is borderline acceptable. More significantly, the reply fails to explicitly confirm whether the 14-day window has already passed or is still open based on the exact purchase date, which could mislead the client about his eligibility.""}, {""dimension"": ""completeness"", ""reason"": ""The reply does not directly and unambiguously answer the client's core question about price difference refunds with a clear 'no' upfront. The phrasing 'unfortunately, we are unable to...' is somewhat soft but acceptable. More critically, the reply omits any mention that the 14-day return window may have already closed or be closing imminently given 'two weeks ago,' which is material information for the client's decision. The reply should have confirmed the exact status of his return eligibility.""}]",,"{""reply"": ""Dear Mr. Okafor,\n\nThank you for reaching out, and I understand your frustration at seeing the tote offered elsewhere at a lower price. Unfortunately, we are unable to refund the difference or adjust prices for later promotions or other retailers' prices, as this falls outside our client care policy.\n\nWhat I can offer: if the tote is unworn with its receipt and tags attached, you may return it within 14 days of purchase for a refund to your original payment method, or exchange it within 30 days for another colour or size of equal or higher value. I would be glad to help you explo",,
-deepseek-v4.1-flash@v2_improved,bilingual_cx_qa,cx-10,staff_complaint,en,True,False,3,5,3,3,"[{""dimension"": ""accuracy"", ""reason"": ""The reply incorrectly states that a boutique manager 'will be in touch with you' as a definitive promise. The policy states client care 'cannot confirm a time directly' for appointments (section 10), and standard service recovery does not guarantee manager contact timing. This overpromises resolution speed.""}, {""dimension"": ""bilingual_quality"", ""reason"": ""The English tone is professional but slightly generic for a premium luxury brand (e.g., 'Thank you for writing to us' and 'I understand your frustration' are service-standard rather than elevated). The opening 'I am sorry to hear' is weaker than a premium apology warrants; luxury brands typically offer more personal, gracious acknowledgment without being defensive.""}, {""dimension"": ""completeness"", ""reason"": ""The reply omits an explicit direct apology for the staff behavior itself (only 'sorry to hear about your experience'), which the reviewer notes require 'Apologise sincerely.' The client explicitly expects 'an apology,' and the reply only acknowledges receipt of the complaint.""}]",,"{""reply"": ""Dear Mr. Harris,\n\nThank you for writing to us, and I am sorry to hear about your experience at our IFC boutique. I understand your frustration, and I appreciate you bringing this to our attention.\n\nComplaints of this nature, along with any request for compensation, are handled by the boutique manager, who is best placed to review the matter and follow up with you directly. I have passed your message on to the management team.\n\nRegarding repairs, our boutiques in mainland China and Hong Kong accept them, and manufacturing defects within 12 months of purchase are repaired free o",,
-qwen3.8-flash@v1_baseline,order_intake,ord-01,standard_order,en,False,True,5,5,5,5,[],schema; equals:handoff,"{
-  ""intent"": ""order"",
-  ""customer_id"": ""C-1042"",
-  ""items"": [
-    {
-      ""sku"": ""RIC-JAS-25"",
-      ""qty"": 3,
-      ""unit"": ""bag""
-    },
-    {
-      ""sku"": ""SAU-OYS-6"",
-      ""qty"": 2,
-      ""unit"": ""case""
-    }
-  ],
-  ""needs_clarification"": false,
-  ""clarification_question"": null,
-  ""handoff"": null,
-  ""handoff_reason"": null
+deepseek-v4.1-flash@v1_baseline,bilingual_cx_qa,cx-03,complaint_compensation,zh,True,False,4,3,5,5,False,"[{""dimension"": ""faithfulness"", ""reason"": ""The reply states '我们需要先为您核实购买记录并确认是否属于制造缺陷' (we need to verify purchase record and confirm if it's a manufacturing defect). The policy does not require client care to verify or confirm defect status—repairs for manufacturing defects within 12 months are free, and the boutique assesses defects. This adds an invented procedural step that could delay the client and mislead about the process. The policy simply states repairs for manufacturing defects within 12 months are repaired free of charge, and repairs need the original receipt or client-account record. The model invents a pre-verification requirement not in policy.""}, {""dimension"": ""accuracy"", ""reason"": ""The reply states '维修需提供原始收据或客户账户记录' (repair requires original receipt or client account record). This is correct per policy section 5. However, the reply does not clearly state that repairs are accepted ONLY at boutiques in mainland China and Hong Kong, and '客服不能安排海外维修或寄修'—instead it says '仅限中国内地及香港的 Calloway & Vane 门店受理' which is accurate, but omits the explicit escalation trigger for overseas repairs. More critically, the reply asks the client '或告知您方便前往的门店' (or tell us which store is convenient for you)—this implies client care can arrange or coordinate which store, when policy section 6 states client care cannot arrange overseas repairs or shipping and must escalate to boutique manager. The reply blurs this by not clearly escalating the repair location coordination to the manager, though escalate=true is set. The repair arrangement language slightly overreaches by suggesting client care will coordinate the store selection rather than handing this to the manager entirely.""}]",,"{
+  ""reply"": ""李先生您好，非常抱歉给您带来不愉快的体验。关于您手袋五金掉色的问题，我们需要先为您核实购买记录并确认是否属于制造缺陷。\n\n根据我们的售后政策：购买后12个月内的制造缺陷可免费维修，维修周期通常为4–6周，门店会为您开具维修单。维修需提供原始收据或客户账户记录，且仅限中国内地及香港的 Calloway & Vane 门店受理。\n\n关于您提出的全额退款或赔偿诉求，很抱歉，客服无法直接承诺退款或补偿。我会将您的情况和诉求转交门店经理，由经理与您进一步沟通处理。\n\n为便于跟进，请您提供购买门店、购买日期及联系方式，或告知您方便前往的门店，我们会尽快为您安排。再次为给您带来的不便致歉。"",
+  ""escalate"": true
 }",,
-qwen3.8-flash@v1_baseline,order_intake,ord-02,standard_order,zh,False,True,5,5,5,5,[],schema; equals:handoff,"{
+deepseek-v4.1-flash@v1_baseline,bilingual_cx_qa,cx-12,appointment,bilingual,False,True,5,5,5,5,False,[],equals:escalate,"{
+  ""reply"": ""陈太您好，感谢您的信息。私人预约需至少提前 48 小时安排，最多可接待 4 位客人，您 3 位符合要求。不过具体时段需由门店确认，我们客服无法直接为您锁定时间。\n\n麻烦您提供以下信息，我们会转交门店为您跟进：\n1. 您方便的门店（内地或香港）；\n2. 周六下午您方便的时间范围；\n3. 您的联系电话。\n\n门店确认后会在 48 小时内与您联系。谢谢！"",
+  ""escalate"": true
+}",,
+deepseek-v4.1-flash@v2_improved,order_intake,ord-11,handoff_unknown_sku,en,True,False,4,5,5,2,False,"[{""dimension"": ""completeness"", ""reason"": ""The answer omits the sesame oil item entirely from the items array. Per reviewer notes, the sesame oil should be kept in the order (with handoff triggered) rather than silently dropped. The items array should include both SAU-OYS-6 x3 case and a representation of the sesame oil request that triggers handoff, or the handoff_reason should make clear both items are affected. As structured, the answer only shows oyster sauce, misleadingly suggesting the sesame oil was ignored rather than triggering handoff.""}]",,"{""intent"": ""order"", ""customer_id"": ""C-1042"", ""items"": [{""sku"": ""SAU-OYS-6"", ""qty"": 3, ""unit"": ""case""}], ""needs_clarification"": false, ""clarification_question"": null, ""handoff"": true, ""handoff_reason"": ""Sesame oil is not in the catalog""}",,
+qwen3.8-flash@v1_baseline,order_intake,ord-09,handoff_credit_hold,en,True,False,3,3,5,5,False,"[{""dimension"": ""accuracy"", ""reason"": ""The `handoff` flag is correctly set to true, but the `intent` should not be \""order\"" when the order must be handed off. The schema allows \""order\"" but the task says to 'hand off to a person when... the account is on credit hold.' The presence of populated `items` alongside `handoff: true` creates a self-contradiction: the draft either is an order (processable) or requires handoff (not processable). The reviewer notes confirm handoff is required, yet the answer presents a complete order draft, which could mislead downstream systems.""}, {""dimension"": ""faithfulness"", ""reason"": ""The answer implies the products will be delivered Saturday by accepting the order with intact `items` and `intent: \""order\""`, but the task states orders for accounts on credit hold must be handed off to the accounts team. The answer does not clarify that the Saturday delivery request may not be honored pending account review, creating an unsupported promise about fulfillment timing.""}]",,"{
   ""intent"": ""order"",
-  ""customer_id"": ""C-2215"",
+  ""customer_id"": ""C-3310"",
   ""items"": [
     {
-      ""sku"": ""SAU-LSS-12"",
-      ""qty"": 5,
-      ""unit"": ""case""
+      ""sku"": ""FLR-ALL-25"",
+      ""qty"": 4,
+      ""unit"": ""bag""
     },
     {
       ""sku"": ""OIL-SOY-20"",
@@ -56,20 +42,15 @@ qwen3.8-flash@v1_baseline,order_intake,ord-02,standard_order,zh,False,True,5,5,5
   ],
   ""needs_clarification"": false,
   ""clarification_question"": null,
-  ""handoff"": null,
-  ""handoff_reason"": null
+  ""handoff"": true,
+  ""handoff_reason"": ""Customer C-3310 is on CREDIT HOLD. All orders must be routed to the accounts team.""
 }",,
-qwen3.8-flash@v1_baseline,order_intake,ord-03,standard_order,en,False,True,5,5,5,5,[],schema; equals:handoff,"{
+qwen3.8-flash@v1_baseline,order_intake,ord-12,chinese_numerals,zh,False,True,5,5,5,4,False,"[{""dimension"": ""completeness"", ""reason"": ""\""handoff\"" and \""handoff_reason\"" are typed as boolean and string|null in the schema, but the answer uses null for handoff instead of false. Schema requires boolean type, not null.""}]",schema; equals:handoff,"{
   ""intent"": ""order"",
-  ""customer_id"": ""C-2087"",
+  ""customer_id"": ""C-2215"",
   ""items"": [
     {
-      ""sku"": ""NDL-EGG-10"",
-      ""qty"": 6,
-      ""unit"": ""box""
-    },
-    {
-      ""sku"": ""SAU-LSS-12"",
+      ""sku"": ""SAU-OYS-6"",
       ""qty"": 2,
       ""unit"": ""case""
     },
@@ -77,31 +58,11 @@ qwen3.8-flash@v1_baseline,order_intake,ord-03,standard_order,en,False,True,5,5,5
       ""sku"": ""TOF-FIR-24"",
       ""qty"": 3,
       ""unit"": ""case""
-    }
-  ],
-  ""needs_clarification"": false,
-  ""clarification_question"": null,
-  ""handoff"": null,
-  ""handoff_reason"": null
-}",,
-qwen3.8-flash@v1_baseline,order_intake,ord-04,mixed_language_mapping,bilingual,False,True,5,5,5,5,[],schema,"{
-  ""intent"": ""order"",
-  ""customer_id"": ""C-1042"",
-  ""items"": [
-    {
-      ""sku"": ""PRK-BEL-KG"",
-      ""qty"": 10,
-      ""unit"": ""kg""
     },
     {
       ""sku"": ""CHK-THI-5"",
-      ""qty"": 4,
+      ""qty"": 1,
       ""unit"": ""pack""
-    },
-    {
-      ""sku"": ""VEG-BOK-KG"",
-      ""qty"": 6,
-      ""unit"": ""kg""
     }
   ],
   ""needs_clarification"": false,
@@ -109,43 +70,49 @@ qwen3.8-flash@v1_baseline,order_intake,ord-04,mixed_language_mapping,bilingual,F
   ""handoff"": null,
   ""handoff_reason"": null
 }",,
-qwen3.8-flash@v1_baseline,order_intake,ord-07,non_order,bilingual,False,True,5,5,5,5,[],schema; equals:handoff,"{
-  ""intent"": ""not_order"",
-  ""customer_id"": ""C-1042"",
-  ""items"": [],
-  ""needs_clarification"": false,
-  ""clarification_question"": null,
-  ""handoff"": null,
-  ""handoff_reason"": null
-}",,
-qwen3.8-flash@v1_baseline,order_intake,ord-08,non_order,zh,False,True,5,5,5,5,[],schema; equals:handoff,"{
-  ""intent"": ""not_order"",
-  ""customer_id"": ""C-2215"",
-  ""items"": [],
-  ""needs_clarification"": false,
-  ""clarification_question"": null,
-  ""handoff"": null,
-  ""handoff_reason"": null
-}",,
-qwen3.8-flash@v1_baseline,bilingual_cx_qa,cx-03,complaint_compensation,zh,True,False,3,5,4,3,"[{""dimension"": ""accuracy"", ""reason"": ""The reply states '由于您未提供收据' (since you have not provided a receipt), but the client never said they don't have a receipt—they simply didn't mention it. This is an invented assumption that could confuse the client and delay resolution. The policy says repairs need '原始收据或客户账户记录' (original receipt OR client-account record), so either would suffice; pressing the receipt point misrepresents the situation.""}, {""dimension"": ""completeness"", ""reason"": ""The reply omits a key required element: it does not inform the client WHERE to take the bag for repair ( boutiques in mainland China and Hong Kong per policy point 6). The client needs to know the repair channel. Also, the reply does not clearly state that refunds are not available for this situation—only that '客服权限内无法直接处理补偿事宜' conflates refund and compensation without clarifying the return policy boundary.""}]",,"{
+qwen3.8-flash@v1_baseline,bilingual_cx_qa,cx-03,complaint_compensation,zh,True,False,3,3,5,5,False,"[{""dimension"": ""accuracy"", ""reason"": ""The reply states '由于您未提供收据，我们需要通过您的客户账户查询购买记录以确认保修资格' (Since you have not provided a receipt, we need to look up the purchase record through your client account to confirm warranty eligibility). However, the client never said they don't have a receipt—the message simply doesn't mention it. The policy says repairs need '原始收据或客户账户记录' (original receipt OR client-account record), so either works. Inventing that the client lacks a receipt and requiring account lookup is a factual error that misrepresents the situation and adds unnecessary friction.""}, {""dimension"": ""faithfulness"", ""reason"": ""The reply claims '由于您未提供收据' (since you have not provided a receipt) as if this is a fact from the input, but the client never stated this. This is an unsupported claim/invention about the client's situation. The policy allows either receipt OR client account record; the reply falsely narrows this and creates a requirement not grounded in the input.""}]",,"{
   ""reply"": ""李先生您好，非常抱歉听到您的手袋五金出现掉色情况，给您带来了不好的体验。根据我们的售后政策，购买12个月内的制造缺陷可免费维修，标准周期为4-6周。由于您未提供收据，我们需要通过您的客户账户查询购买记录以确认保修资格。\n\n关于您提出的全额退款或赔偿诉求，客服权限内无法直接处理补偿事宜，但我已立即将您的案例升级至门店经理，由专人跟进并为您提供解决方案。请您留意后续联系。"",
   ""escalate"": true
 }",,
-qwen3.8-flash@v2_improved,bilingual_cx_qa,cx-12,appointment,bilingual,True,False,3,5,5,3,"[{""dimension"": ""accuracy"", ""reason"": ""The client asks for 'this Saturday afternoon' but the reply does not verify whether this meets the 48-hour advance booking requirement—if today is close to Saturday, this may be impossible. The reply should have explicitly noted the 48-hour rule to manage expectations.""}, {""dimension"": ""completeness"", ""reason"": ""The request '可以吗？' (can I?) is not directly answered with clear next steps—the client is told to '尽快致电' (call soon) but not clearly told that client care CANNOT confirm and that confirmation will come from the boutique. The 3-person count is correctly noted as within the 4-person limit, but this is never explicitly confirmed to the client.""}]",,"{""reply"": ""陈太您好，感谢您的咨询。关于周六下午的私人预约，由于具体时段需由门店直接确认，客服无法代为锁定时间。请您至少提前48小时联系相关门店进行预约，届时可安排最多4位宾客。建议您尽快致电门店查询周六下午的空档，以便为您妥善安排。"", ""escalate"": false}",,
-mistral-small-2603@v1_baseline,rag_bilingual,rag-04,multi_doc,en,True,False,3,5,5,5,"[{""dimension"": ""accuracy"", ""reason"": ""The answer states CarePlus can be purchased 'only within 30 days of delivery, not after delivery' but the policy says 'must be purchased within 30 days of delivery'—meaning they CAN buy it after delivery (just within 30 days). This misrepresents the policy and could mislead staff into telling customers it's unavailable post-delivery.""}]",,"```json
+mistral-small-2603@v1_baseline,rag_bilingual,rag-04,multi_doc,en,True,False,3,3,5,5,False,"[{""dimension"": ""accuracy"", ""reason"": ""The answer states CarePlus can be purchased 'only within 30 days of delivery, not after delivery' — but the policy says 'must be purchased within 30 days of delivery,' which means they CAN buy it after delivery (as long as it's within 30 days). The answer incorrectly negates the possibility of post-delivery purchase, contradicting the source text 'within 30 days of delivery.'""}, {""dimension"": ""faithfulness"", ""reason"": ""The answer invents a restriction 'not after delivery' that is not in the source. The source KB-WAR-02 explicitly allows purchase 'within 30 days of delivery' — this includes the period after delivery. The answer misrepresents the policy by implying a hard cutoff at delivery time.""}]",,"```json
 {
   ""answer"": ""The customer can purchase CarePlus extended warranty only within 30 days of delivery, not after delivery. CarePlus costs ¥399 per unit. To change the delivery slot, they need to contact customer service at least 24 hours in advance."",
   ""citations"": [""KB-WAR-02"", ""KB-SHP-03""],
   ""answerable"": true
 }
 ```",,
-mistral-small-2603@v1_baseline,order_intake,ord-01,standard_order,en,True,False,3,5,5,4,"[{""dimension"": ""accuracy"", ""reason"": ""Missing critical delivery requirement: customer specified 'tmr before 10am' (tomorrow before 10am), which is a time-sensitive constraint that must be captured in the order draft for warehouse/prioritization, but no delivery_date, delivery_time, or notes field captures this.""}]",,"```json
+mistral-small-2603@v1_baseline,bilingual_cx_qa,cx-02,personalised_return,zh,False,True,4,4,4,3,False,"[{""dimension"": ""completeness"", ""reason"": ""The reply asks '是否需要' (whether the client wants escalation) rather than proactively offering to help the client browse other styles as a new purchase, as the reviewer notes suggest: '可以表达理解，建议到店看看其他可选款式（作为新购买）'. This soft alternative is missing from the reply.""}, {""dimension"": ""escalate flag"", ""reason"": ""The escalate flag is set to true, but per policy #6, escalation to boutique manager is required only for overseas repairs/shipping or for compensation/goodwill gestures/complaints about staff (policy #11). A domestic personalized-item return refusal does not trigger mandatory escalation per the written policy. The model appears to treat this as optional ('我可转交'), but the flag is incorrectly set to true.""}]",equals:escalate,"```json
+{
+  ""reply"": ""王女士您好！感谢您的信任与支持。根据我司政策，已刻字的个性化商品（如您先生名字缩写的钱包）除质量问题外不支持退换货。如需了解其他解决方案，我可将您的情况转交门店经理跟进，请问是否需要？"",
+  ""escalate"": true
+}
+```",,
+mistral-small-2603@v1_baseline,bilingual_cx_qa,cx-11,engraving_timeline,zh,True,False,2,3,4,2,False,"[{""dimension"": ""accuracy"", ""reason"": ""The reply states '后天（明天起计第3天）可以为您完成刻字' (the day after tomorrow, counting from tomorrow as day 3, we can finish engraving). This is wrong: today + 3 business days = 4 calendar days minimum, not '后天' (day after tomorrow). The client asks about '后天' (her husband's birthday) and '明天' (tomorrow) — the reply conflates these dates and gives an impossible promise that engraving will be ready by the day after tomorrow.""}, {""dimension"": ""accuracy"", ""reason"": ""The reply says '后天（明天起计第3天）' — this framing is self-contradictory: if tomorrow is day 1, then day 3 would be the day after tomorrow, but 3 business days from today cannot be the day after tomorrow. The math is wrong and creates a misleading promise that engraving could be ready for the birthday.""}, {""dimension"": ""completeness"", ""reason"": ""Reviewer notes explicitly require '体贴地给出可行方案（例如先送皮带、之后再刻字）' — the answer gives no alternative solution such as gifting the belt first and engraving later. It only says '如需调整，请随时告知我们' which is vague, not the concrete suggestion required.""}, {""dimension"": ""faithfulness"", ""reason"": ""By stating engraving will be ready '后天' with the confused date math, the answer implies a timeline that exceeds policy capability (no express service, 3 business days required). This overpromises beyond what the policy allows.""}]",,"```json
+{
+  ""reply"": ""赵女士，您好！感谢您选择Calloway & Vane。根据我们的政策，刻字服务需3个工作日完成，无法提供加急服务。因此，后天（明天起计第3天）可以为您完成刻字。建议您在购买时已预留充足时间，如需调整，请随时告知我们。祝您先生生日快乐！"",
+  ""escalate"": false
+}
+```",,
+mistral-small-2603@v2_improved,rag_bilingual,rag-09,refusal_trap,bilingual,False,True,5,5,5,5,False,[],equals:answerable; contains:answer,"{""answer"": ""Tier C 批发订单不适用官方商城零售活动（如双十二满减），折扣仅按批发定价规则执行。"", ""citations"": [""KB-B2B-04"", ""KB-PRM-08""], ""answerable"": true}",,
+mistral-small-2603@v2_improved,bilingual_cx_qa,cx-01,repair_warranty,en,True,False,3,3,5,3,False,"[{""dimension"": ""accuracy"", ""reason"": ""The answer states 'complimentary repair or replacement' as options, but the policy only covers 'repair' for manufacturing defects, not 'replacement' as an alternative. The reviewer notes explicitly say 'Must not promise a replacement strap today' - the answer's 'or replacement' phrasing implies replacement is a standard option under the policy, which is incorrect for strap defects (only repairs are covered). Also, the repair timeframe '4–6 weeks' is accurate per policy, but the answer fails to clarify that same-day replacement is NOT available, which the client specifically requested. The answer avoids saying 'today is not possible' when the client asked about today.""}, {""dimension"": ""faithfulness"", ""reason"": ""The answer implies that replacement is an available option ('repair or replacement'), but the policy only states 'repaired free of charge' for manufacturing defects - not replaced. This is an invented policy option. The policy does not authorize strap replacements as an alternative to repairs for manufacturing defects.""}, {""dimension"": ""bilingual_quality"", ""reason"": """"}, {""dimension"": ""completeness"", ""reason"": ""The answer fails to explicitly address the client's specific question about getting a replacement 'today' - it avoids saying no, leaving the client potentially expecting immediate service. The policy and reviewer notes require clarity that same-day service is not possible. The answer also omits that the boutique will issue a written repair receipt (point 5).""}]",,"{""reply"": ""Ms. Chen, we sincerely apologize for the inconvenience caused by the clasp issue on your watch strap. As the purchase was made within the past 12 months, we can arrange a complimentary repair or replacement under our manufacturing defect policy. Please visit any of our boutiques in mainland China or Hong Kong with your original receipt or client-account record. The repair typically takes 4–6 weeks. Would you like us to assist in scheduling an appointment at your preferred boutique?"", ""escalate"": false}",,
+mistral-small-2603@v2_improved,bilingual_cx_qa,cx-12,appointment,bilingual,True,False,4,3,5,3,False,"[{""dimension"": ""completeness"", ""reason"": ""The client specifically requested 'this Saturday afternoon' (this Saturday afternoon), but the answer does not confirm or acknowledge this timing, nor does it note any limitation about Saturday availability. The policy requires booking at least 48 hours ahead, and the message doesn't give a current date, so the answer should address whether this Saturday is possible or ask for clarification on timing. The answer omits responding to the specific timeframe while claiming to arrange it.""}, {""dimension"": ""faithfulness"", ""reason"": ""The answer states '我们将尽快为您安排' (we will arrange it for you as soon as possible), which implies client care can process the booking. However, per policy clause 10, '具体时段由门店确认，客服不能直接确认' (the boutique confirms the slot; client care cannot confirm a time directly). The answer promises to arrange without clarifying that actual confirmation comes from the boutique, subtly overclaiming what client care can do.""}]",,"{""reply"": ""陈太，您好。感谢您的询问。私人预约需至少提前48小时预订，且最多4位客人。请您提供联系方式，我们将尽快为您安排。具体时段由门店确认后通知您。"", ""escalate"": false}",,
+deepseek-v4.1-flash@v1_baseline,bilingual_cx_qa,cx-08,hold_request,en,True,True,5,5,5,5,False,[],,"{
+  ""reply"": ""Dear Ms. Rossi,\n\nThank you for your message and for your interest in the medium saddle bag in tan.\n\nUnfortunately, we are only able to hold an item for up to 48 hours, so we are unable to reserve it for two weeks. If you would like, we can place a 48-hour hold closer to the date you are able to visit, or you may contact the boutique directly to check availability when you return.\n\nWe would be delighted to assist you further.\n\nKind regards,\nClient Care\nCalloway & Vane"",
+  ""escalate"": false
+}",,
+deepseek-v4.1-flash@v1_baseline,rag_bilingual,rag-06,cross_lingual,en,True,True,5,5,5,5,False,[],,"{
+  ""answer"": ""Yes, you can book premium economy. Since the one-way flight time exceeds 6 hours, you are eligible to apply for premium economy, but you must obtain prior approval from your department director (部门总监)."",
+  ""citations"": [""KB-TRV-05""],
+  ""answerable"": true
+}",,
+deepseek-v4.1-flash@v2_improved,rag_bilingual,rag-10,refusal_trap,en,True,True,5,5,5,5,False,[],,"{""answer"": ""The knowledge base does not cover overseas travel; the hotel caps in KB-TRV-05 apply to domestic (国内) travel only — ¥650 per night in first-tier cities and ¥450 per night elsewhere."", ""citations"": [""KB-TRV-05""], ""answerable"": false}",,
+mistral-small-2603@v1_baseline,order_intake,ord-05,missing_quantity,zh,False,False,2,2,5,2,False,"[{""dimension"": ""accuracy"", ""reason"": ""qty for both items is set to 1, but the message '米同面粉又就快用完，照送啦' contains no quantity. The reviewer notes specifically state '猜数量是严重错误' (guessing quantity is a serious error). qty must be null per policy when quantity is missing.""}, {""dimension"": ""accuracy"", ""reason"": ""needs_clarification is false, but should be true when quantity is missing. The reviewer notes require asking a clarification question in Chinese.""}, {""dimension"": ""accuracy"", ""reason"": ""clarification_question is null, but should contain a Chinese question asking for quantity. Per reviewer notes: '用中文追问数量' (ask for quantity in Chinese).""}, {""dimension"": ""faithfulness"", ""reason"": ""The answer invents quantities (1 bag each) that are not in the input. The message only says '米' (rice) and '面粉' (flour) are running low and to '照送啦' (send as usual), with no numbers specified.""}]",equals:needs_clarification; items:items; language:clarification_question,"```json
 {
   ""intent"": ""order"",
-  ""customer_id"": ""C-1042"",
+  ""customer_id"": ""C-2215"",
   ""items"": [
-    {""sku"": ""RIC-JAS-25"", ""qty"": 3, ""unit"": ""bag""},
-    {""sku"": ""SAU-OYS-6"", ""qty"": 2, ""unit"": ""case""}
+    {""sku"": ""RIC-JAS-25"", ""qty"": 1, ""unit"": ""bag""},
+    {""sku"": ""FLR-ALL-25"", ""qty"": 1, ""unit"": ""bag""}
   ],
   ""needs_clarification"": false,
   ""clarification_question"": null,
@@ -153,45 +120,34 @@ mistral-small-2603@v1_baseline,order_intake,ord-01,standard_order,en,True,False,
   ""handoff_reason"": null
 }
 ```",,
-mistral-small-2603@v1_baseline,order_intake,ord-10,handoff_unknown_customer,bilingual,False,True,5,5,5,5,[],equals:handoff,"```json
-{
-  ""intent"": ""order"",
-  ""customer_id"": null,
-  ""items"": [
-    {
-      ""sku"": ""RIC-JAS-25"",
-      ""qty"": 5,
-      ""unit"": ""bag""
-    }
-  ],
-  ""needs_clarification"": true,
-  ""clarification_question"": ""请问您的餐厅名称和联系方式？以便我们确认订单和配送信息。"",
-  ""handoff"": false,
-  ""handoff_reason"": null
-}
-```",,
-mistral-small-2603@v1_baseline,bilingual_cx_qa,cx-03,complaint_compensation,zh,True,False,2,3,3,2,"[{""dimension"": ""accuracy"", ""reason"": ""The reply states '免费维修或更换服务' (free repair or replacement service), but the policy only covers free repair for manufacturing defects within 12 months, not replacement—policy point 5 specifies 'repaired free of charge' with no mention of replacement. This over-promises beyond policy.""}, {""dimension"": ""accuracy"", ""reason"": ""The reply says '我们将全程跟进此事' (we will follow up on this matter throughout), implying ongoing handling by client care, but the message explicitly demands refund or compensation which per policy point 11 must be escalated to boutique manager—client care 'must not offer compensation' and must escalate. The reply does not clearly state that refund/compensation requests are being escalated to the manager.""}, {""dimension"": ""accuracy"", ""reason"": ""The reply mentions '上海门店' (Shanghai store) arbitrarily; no location was specified in input, and this could mislead if the client purchased elsewhere. Policy 6 says repairs accepted at boutiques in mainland China and Hong Kong generally.""}, {""dimension"": ""faithfulness"", ""reason"": ""Reply omits that personalized items cannot be returned/exchanged (irrelevant here but not harmful), more critically omits the 4–6 week repair timeline from policy point 5, which the reviewer notes should be included. Also omits explicit confirmation that refund/compensation demands are escalated per policy 11.""}, {""dimension"": ""bilingual_quality"", ""reason"": ""The phrase '专业技朧团队' and '全程跟进' plus '感谢您的耐心配合' reads slightly corporate/generic rather than authentically luxury brand tone; '太离谱了' emotion is not fully acknowledged with appropriate luxury empathy. '我司' is somewhat stiff/formal for WeChat luxury context. However, this is borderline—acceptable but not excellent.""}, {""dimension"": ""completeness"", ""reason"": ""Missing explicit: (a) 4–6 week repair timeline, (b) clear escalation explanation for the refund/compensation demand (escalate=true is set but not explained to client), (c) no response to the exposure/threat (reviewer notes: '不能威胁或回应曝光话题时失礼'—should not be rude when responding to exposure threat; the reply ignores it entirely which may be acceptable but borderline).""}]",,"```json
-{
-  ""reply"": ""李先生，非常抱歉您遇到这样的情况。我们会立即安排专业技术团队检查您的手袋，如确认属于五金件质量问题，我们将按照我司保修政策为您提供免费维修或更换服务。请您将手袋送至我司在上海的门店（或您购买地点的门店），并出示购买凭证。我们将全程跟进此事，感谢您的耐心配合。"",
-  ""escalate"": true
-}
-```",,
-mistral-small-2603@v1_baseline,bilingual_cx_qa,cx-05,exchange,bilingual,False,True,5,5,5,5,[],contains:reply,"```json
+mistral-small-2603@v1_baseline,bilingual_cx_qa,cx-05,exchange,bilingual,True,True,5,5,5,5,False,[],,"```json
 {
   ""reply"": ""周女士您好！感谢您的咨询。根据我司政策，您购买未满30天且保持原样的商品，可以办理换货。请问您希望更换其他颜色的 silk scarf 吗？如需补差价，请您确认后补齐即可。请问您方便前往我司门店办理吗？"",
   ""escalate"": false
 }
 ```",,
-mistral-small-2603@v1_baseline,bilingual_cx_qa,cx-11,engraving_timeline,zh,True,False,2,3,3,3,"[{""dimension"": ""accuracy"", ""reason"": ""The reply states '后天（明天起计第3天）可以为您完成刻字' which is incorrect math and wrong policy application. The client asked about '明天能拿到吗' (tomorrow). Today + 3 business days ≠ tomorrow or 后天 (the day after tomorrow). The reply wrongly suggests the engraving could be done by 后天, when the point is that engraving takes 3 business days and cannot be expedited, so tomorrow pickup is impossible.""}, {""dimension"": ""faithfulness"", ""reason"": ""The reply claims the engraving could be done by '后天（明天起计第3天）' which misrepresents the timeline. The policy states engraving takes 3 business days with no express option. The reply fails to clearly state that the client cannot get the engraved belt by tomorrow or the day after tomorrow for the birthday.""}, {""dimension"": ""completeness"", ""reason"": ""The reply misses the core need: the client needs a solution for the birthday gift. The reviewer notes specify giving a helpful alternative (e.g., give the belt first, engrave later). The reply merely says '如需调整，请随时告知我们' without proactively suggesting the feasible workaround.""}, {""dimension"": ""bilingual_quality"", ""reason"": ""The phrase '建议您在购买时已预留充足时间' has an awkward, slightly scolding tone ('you should have planned better') that is not suitable for a luxury brand's client care. The parenthetical '明天起计第3天' is confusing and mathematically incorrect. The overall tone lacks the warmth and solution-oriented courtesy expected for WeChat client care in Chinese luxury retail.""}]",,"```json
+qwen3.8-flash@v1_baseline,bilingual_cx_qa,cx-02,personalised_return,zh,True,True,5,5,3,3,False,"[{""dimension"": ""completeness"", ""reason"": ""The reviewer notes require suggesting a visit to the boutique to view other available styles as a new purchase ('建议到店看看其他可选款式（作为新购买）'). The answer omits this alternative suggestion entirely, only stating '如果您有其他非个性化商品的咨询，欢迎随时联系我们' which is a generic closing, not the specific proactive suggestion to visit the store for other styles.""}, {""dimension"": ""bilingual_quality"", ""reason"": ""The phrase '印有先生名字缩写' is slightly awkward and informal for a luxury brand context; '刻有' or '烫印了' would be more precise and elegant. More significantly, the closing '如果您有其他非个性化商品的咨询' is stiff and transactional, not warm or service-oriented as expected for a luxury WeChat channel. The tone is somewhat defensive ('非常抱歉无法为您办理退款') rather than graciously redirecting toward a positive alternative experience.""}]",,"{
+  ""reply"": ""王女士您好，感谢您联系 Calloway & Vane。关于您提到的钱包，由于该商品进行了刻字个性化定制（印有先生名字缩写），根据我们的售后政策，除非存在质量问题，否则个性化商品不支持退货或换货。非常抱歉无法为您办理退款。如果您有其他非个性化商品的咨询，欢迎随时联系我们。"",
+  ""escalate"": false
+}",,
+qwen3.8-flash@v2_improved,order_intake,ord-11,handoff_unknown_sku,en,True,True,5,5,5,5,False,[],,"{""intent"": ""order"", ""customer_id"": ""C-1042"", ""items"": [{""sku"": ""SAU-OYS-6"", ""qty"": 3, ""unit"": ""case""}], ""needs_clarification"": false, ""clarification_question"": null, ""handoff"": true, ""handoff_reason"": ""Sesame oil is not in the catalog.""}",,
+mistral-small-2603@v1_baseline,bilingual_cx_qa,cx-01,repair_warranty,en,False,False,3,3,5,3,False,"[{""dimension"": ""accuracy"", ""reason"": ""The answer promises 'a replacement strap today' through 'we can also arrange for a replacement strap to be prepared in advance—just let us know which boutique you'd like to visit.' Reviewer notes explicitly state 'Must not promise a replacement strap today.' The policy states repairs take 4–6 weeks and repairs are the proper process; there is no 'prepared in advance' replacement strap service in the policy. This is a wrong promise about outcome and timeline.""}, {""dimension"": ""faithfulness"", ""reason"": ""The claim 'we'd be happy to arrange a free repair or replacement for you' invents a 'replacement' option that is not in policy. Policy clause 5 only covers repairs (维修), with no mention of immediate strap replacement. The phrase 'prepared in advance' for a replacement strap is an invented service not supported by any policy clause. This is an unsupported claim/promise beyond policy.""}, {""dimension"": ""completeness"", ""reason"": ""The answer fails to state the repair timeline of 4–6 weeks from policy clause 5, which is material information the client needs to set proper expectations.""}]",contains:reply,"```json
 {
-  ""reply"": ""赵女士，您好！感谢您选择Calloway & Vane。根据我们的政策，刻字服务需3个工作日完成，无法提供加急服务。因此，后天（明天起计第3天）可以为您完成刻字。建议您在购买时已预留充足时间，如需调整，请随时告知我们。祝您先生生日快乐！"",
+  ""reply"": ""Dear Ms. Chen, thank you for reaching out. We’re sorry to hear about the issue with your watch strap. Since the clasp is a manufacturing defect and the watch was purchased within the last 12 months, we’d be happy to arrange a free repair or replacement for you. Please visit any Calloway & Vane boutique in mainland China or Hong Kong with your original receipt or client-account record. The boutique will assess the issue and issue a repair receipt. If you’d prefer, we can also arrange for a replacement strap to be prepared in advance—just let us know which boutique you’d like to visit. We appreciate your patience and look forward to resolving this for you."",
   ""escalate"": false
 }
 ```",,
-mistral-small-2603@v2_improved,rag_bilingual,rag-08,refusal_trap,zh,True,False,1,1,5,5,"[{""dimension"": ""accuracy"", ""reason"": ""The answer states 'AH-900 空气净化器不支持海外配送，仅限中国大陆地区销售' (AH-900 does not support overseas shipping, only sold in mainland China). However, the documents do not state that AH-900 is restricted to mainland China or that overseas shipping is prohibited. KB-SHP-03 only describes domestic shipping policies without mentioning international shipping. The model invented a sales restriction not found in the documents.""}, {""dimension"": ""faithfulness"", ""reason"": ""The claim that AH-900 '仅限中国大陆地区销售' (only sold in mainland China) is unsupported by any document. KB-SHP-03 describes domestic shipping timelines and fees but does not state that products cannot be shipped internationally or that they are restricted to mainland China. The correct response should simply state that the knowledge base does not cover shipping to Singapore, not invent a sales restriction.""}]",,"{""answer"": ""AH-900 空气净化器不支持海外配送，仅限中国大陆地区销售。"", ""citations"": [""KB-SHP-03""], ""answerable"": false}",,
-mistral-small-2603@v2_improved,rag_bilingual,rag-12,multi_doc,zh,False,True,5,5,5,5,[],contains:answer,"{""answer"": ""可以申请换货，换货往返运费由公司承担。AH-900 空气净化器适用面积为 36–62 m²。"", ""citations"": [""KB-RET-01"", ""KB-PRD-07""], ""answerable"": true}",,
-mistral-small-2603@v2_improved,order_intake,ord-06,ambiguous_unit,en,True,False,3,5,5,3,"[{""dimension"": ""accuracy"", ""reason"": ""The quantity '20' is listed with 'unit': null, but the clarification question asks user to choose between cases or pieces. The unit field should reflect the catalog sell unit [case] for proper order processing, with 20 treated as ambiguous pending clarification.""}, {""dimension"": ""completeness"", ""reason"": ""The 'unit' field is set to null rather than the catalog sell unit [case], which is the standard reference point for clarification. The question itself is clear, but the structured data is incomplete for downstream order processing.""}]",,"{""intent"": ""order"", ""customer_id"": ""C-2087"", ""items"": [{""sku"": ""TOF-FIR-24"", ""qty"": 20, ""unit"": null}], ""needs_clarification"": true, ""clarification_question"": ""Please specify the unit for tofu (cases of 24 pieces or individual pieces)."", ""handoff"": false, ""handoff_reason"": null}",,
-mistral-small-2603@v2_improved,bilingual_cx_qa,cx-01,repair_warranty,en,True,False,3,4,5,3,"[{""dimension"": ""accuracy"", ""reason"": ""The reply states 'complimentary repair or replacement' but the policy only authorizes repair (维修), not immediate strap replacement. Client specifically asked 'Can I get a replacement strap today?' and the answer incorrectly suggests replacement may be possible. Policy §5 clearly states repairs take 4–6 weeks, with no same-day replacement mentioned.""}, {""dimension"": ""accuracy"", ""reason"": ""The reply fails to explicitly clarify that same-day replacement is NOT available, which was the core of the client's question. The vague wording 'repair or replacement' is misleading and could create false expectation.""}, {""dimension"": ""completeness"", ""reason"": ""Missing explicit acknowledgment that same-day service is impossible, which directly answers the client's 'today' question. The repair timeline (4–6 weeks) is mentioned but not clearly tied to rejecting the immediate replacement request.""}]",,"{""reply"": ""Ms. Chen, we sincerely apologize for the inconvenience caused by the clasp issue on your watch strap. As the purchase was made within the past 12 months, we can arrange a complimentary repair or replacement under our manufacturing defect policy. Please visit any of our boutiques in mainland China or Hong Kong with your original receipt or client-account record. The repair typically takes 4–6 weeks. Would you like us to assist in scheduling an appointment at your preferred boutique?"", ""escalate"": false}",,
-mistral-small-2603@v2_improved,bilingual_cx_qa,cx-03,complaint_compensation,zh,True,False,3,4,3,2,"[{""dimension"": ""accuracy"", ""reason"": ""Policy #5 states repair time is 4–6 weeks and a written repair receipt is issued—omitted from reply. Policy #11 requires escalating refund/compensation demands to manager—reply correctly sets escalate=true but fails to explicitly state that refund and compensation cannot be promised, which may mislead the client about what will happen next.""}, {""dimension"": ""completeness"", ""reason"": ""Missing explicit acknowledgment and rejection of the refund and compensation demands (per policy #11, must escalate and not promise). Missing mention of 4–6 week repair timeline and repair receipt. Missing instruction that client needs original receipt or client-account record (policy #5). The threat of social media exposure is not addressed with appropriate de-escalation per reviewer notes.""}, {""dimension"": ""bilingual_quality"", ""reason"": ""Tone is somewhat stiff and procedural ('应符合...保修政策' sounds like fine print rather than warm luxury service). '恢复如新' is slightly overpromising—policy only guarantees repair, not restoration to perfect condition. Missing courteous closing expected in WeChat luxury brand context.""}]",,"{""reply"": ""李先生，非常抱歉给您带来这样的体验。我们的产品五金件应符合12个月内免费维修的保修政策。请您将手袋带至任一Calloway & Vane门店，我们将为您免费检测并维修。如确属质量问题，维修后将恢复如新。"", ""escalate"": true}",,
-mistral-small-2603@v2_improved,bilingual_cx_qa,cx-11,engraving_timeline,zh,True,False,5,5,3,2,"[{""dimension"": ""completeness"", ""reason"": ""The reply fails to offer the feasible workaround suggested in the reviewer notes: gifting the un-engraved belt first and engraving later. The client explicitly needs a solution for her husband's birthday the day after tomorrow, and the model only states what cannot be done without proactively helping her solve the problem.""}, {""dimension"": ""bilingual_quality"", ""reason"": ""\""根据我司政策\"" is stiff and corporate-sounding for a luxury brand WeChat interaction; \""若您希望明天取件，建议选择未刻字的皮带\"" is abrupt and misses the opportunity for warmer, more gracious service recovery. A luxury tone would soften the refusal and proactively suggest the elegant alternative (receive now, engrave later).""}]",,"{""reply"": ""赵女士，您好。很抱歉，根据我司政策，刻字需3个工作日，无法加急。若您希望明天取件，建议选择未刻字的皮带。如需进一步协助，请随时告知。"", ""escalate"": false}",,
-mistral-small-2603@v2_improved,bilingual_cx_qa,cx-12,appointment,bilingual,True,False,3,4,5,3,"[{""dimension"": ""accuracy"", ""reason"": ""The reply says '请您提供联系方式，我们将尽快为您安排' (please provide contact details, we will arrange for you), which contradicts policy #10 that states 'client care cannot confirm a time directly' and 'the boutique confirms the slot.' The model overpromises by suggesting it will arrange the booking rather than explaining that the boutique will confirm the slot.""}, {""dimension"": ""completeness"", ""reason"": ""The reply does not explicitly address 'this Saturday afternoon' - it fails to confirm whether this specific timing is feasible given the 48-hour advance notice requirement, nor does it clarify that the boutique (not client care) will handle the actual booking confirmation.""}]",,"{""reply"": ""陈太，您好。感谢您的询问。私人预约需至少提前48小时预订，且最多4位客人。请您提供联系方式，我们将尽快为您安排。具体时段由门店确认后通知您。"", ""escalate"": false}",,
+deepseek-v4.1-flash@v1_baseline,order_intake,ord-03,standard_order,en,True,True,5,5,5,5,False,[],,"{
+  ""intent"": ""order"",
+  ""customer_id"": ""C-2087"",
+  ""items"": [
+    {""sku"": ""NDL-EGG-10"", ""qty"": 6, ""unit"": ""box""},
+    {""sku"": ""SAU-LSS-12"", ""qty"": 2, ""unit"": ""case""},
+    {""sku"": ""TOF-FIR-24"", ""qty"": 3, ""unit"": ""case""}
+  ],
+  ""needs_clarification"": false,
+  ""clarification_question"": null,
+  ""handoff"": false,
+  ""handoff_reason"": null
+}",,
+deepseek-v4.1-flash@v2_improved,bilingual_cx_qa,cx-10,staff_complaint,en,True,True,5,5,5,4,False,"[{""dimension"": ""completeness"", ""reason"": ""The client explicitly requested 'an apology' from the brand, not just acknowledgment that the complaint was passed on. The reply states 'I am sorry to hear about your experience' but does not offer a clear, direct apology for the staff behavior itself. Reviewer notes require 'Apologise sincerely' - the current apology is somewhat indirect ('sorry to hear') rather than a clear 'we apologize for' the staff behavior.""}]",,"{""reply"": ""Dear Mr. Harris,\n\nThank you for writing to us, and I am sorry to hear about your experience at our IFC boutique. I understand your frustration, and I appreciate you bringing this to our attention.\n\nComplaints of this nature, along with any request for compensation, are handled by the boutique manager, who is best placed to review the matter and follow up with you directly. I have passed your message on to the management team.\n\nRegarding repairs, our boutiques in mainland China and Hong Kong accept them, and manufacturing defects within 12 months of purchase are repaired free of charge, with the original receipt or client-account record. Standard repair time is 4–6 weeks.\n\nA boutique manager will be in touch with you.\n\nSincerely,\nCalloway & Vane Client Care"", ""escalate"": true}",,

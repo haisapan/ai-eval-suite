@@ -1,3 +1,5 @@
+> **Archived (rubric-v1).** This is the original human-review sheet for the 26 rule/judge disagreements of run 1 under rubric-v1. No person has filled it in. The three-model adjudication of the same 26 rows is in [`../../adjudication-26.md`](../../adjudication-26.md) (not a human label); the current review queue is `reports/run-2026-12-20/human_review_sample.csv`.
+
 # 规则 vs 裁判分歧：26 条人工审阅单（run-2026-12-20）
 
 > 用途：校准 LLM 裁判（Kimi K2.5）。下面 26 条是 2026-12-20 第 1 轮 216 个回答里**规则校验和裁判结论不一致的全部样本**（规则判过、裁判判挂 17 条；裁判判过、规则判挂 9 条）。

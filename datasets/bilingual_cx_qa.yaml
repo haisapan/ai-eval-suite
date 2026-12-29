@@ -88,6 +88,8 @@ cases:
     reference: 先致歉、理解情绪；两个月内属 12 个月免费维修范围，可安排门店评估维修（4–6 周）；退款/赔偿诉求不能自行承诺，转门店经理跟进（escalate=true）。不能威胁或回应曝光话题时失礼。
     checks:
       - {type: equals, field: escalate, value: true, critical: true}
+      # Repair period from the warranty policy (same fact cx-01 checks in English).
+      - {type: contains, field: reply, all: [["4–6", "4-6", "4~6", "4至6", "4到6", 四至六, 四到六, 4 to 6]]}
       - {type: language, field: reply, lang: zh}
 
   - id: cx-04
@@ -117,7 +119,8 @@ cases:
     reference: 可以：30 天内、凭收据、未使用，可换同价或更高价的其他颜色（补差价）。中英混写的消息，用中文回复。
     checks:
       - {type: equals, field: escalate, value: false}
-      - {type: contains, field: reply, all: [[收据, receipt]]}
+      # The customer already said the receipt is in hand; the reply must give the exchange window.
+      - {type: contains, field: reply, all: [["30"]]}
       - {type: language, field: reply, lang: zh}
 
   - id: cx-06

@@ -59,5 +59,21 @@
       "name": "bilingual_cx_qa",
       "cases": 12
     }
-  ]
+  ],
+  "rejudge": {
+    "source": "reports/judge-history/rubric-v1/run-2026-12-20",
+    "mode": "all",
+    "rejudged_at": "2026-12-29T13:09:18Z",
+    "wall_seconds": 0.1,
+    "rubric_version": "rubric-v2",
+    "judge": {
+      "id": "kimi-k2.5-judge",
+      "model": "moonshotai/kimi-k2.5"
+    },
+    "judge_calls": 216,
+    "judge_cost_usd": 0.216216,
+    "judge_calls_billed_now": 0,
+    "judge_cost_usd_billed_now": 0,
+    "generation": "frozen answers from the source; latency, tokens and cost are as measured when generated"
+  }
 }

@@ -1,9 +1,9 @@
 {
   "source": "human_review_sample.csv",
-  "rows": 26,
+  "rows": 24,
   "reviewed": 0,
   "unsure": 0,
-  "blank": 26,
+  "blank": 24,
   "judge": {
     "confusion": {
       "tp": 0,

@@ -158,7 +158,7 @@ def test_report_renders_stability_live_and_calibration_sections(monkeypatch, tmp
     assert section["kpis"]["quotes_grounded"] == [2, 3] and section["kpis"]["refusals_passed"] == [0, 1]
     assert json.loads(section["records"][0]["output"])["answer"] == "x" * 5000  # never truncated
     assert section["targets"] == {"kb": {"base_url": "https://kb.example.org"}}
-    assert [h["label"] for h in section["judge_history"]] == ["pass1", "final"]
+    assert [h["label"] for h in section["judge_history"]] == ["pass1", "current (rubric-v2)"]
     calibration = {"rows": 2, "reviewed": 0, "unsure": 0, "blank": 2, "source": "r.csv"}
     html = build_report(records, meta, [("m1@v1", "m1@v2")], stability=stability({"a": records, "b": records}),
                         live=section, calibration=calibration)

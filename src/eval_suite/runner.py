@@ -24,10 +24,11 @@ import yaml
 
 from .dataset import Case, Dataset
 from .graders import as_dicts, grade
-from .judge import judge_messages, parse_judgement
+from .judge import RUBRIC_VERSION, judge_messages, parse_judgement
 from .providers import Completion, ModelSpec, Provider, ProviderError, make_provider
 
 _VAR = re.compile(r"\{\{(\w+)\}\}")
+JUDGE_ATTEMPTS = 2  # one retry for an invalid judge reply
 
 
 @dataclass
@@ -74,10 +75,12 @@ class Cache:
         if root:
             root.mkdir(parents=True, exist_ok=True)
 
-    def key(self, spec: ModelSpec, messages: list[dict], json_mode: bool) -> str:
+    def key(self, spec: ModelSpec, messages: list[dict], json_mode: bool, attempt: int = 0) -> str:
         parts = [spec.provider, spec.base_url, spec.model, spec.params, messages, json_mode]
         if self.run_tag:  # empty tag keeps the pre-salt keys, so old caches stay valid
             parts.append({"run_tag": self.run_tag})
+        if attempt:  # a retry after an invalid reply must not replay that reply from the cache
+            parts.append({"attempt": attempt})
         blob = json.dumps(parts, ensure_ascii=False, sort_keys=True)
         return hashlib.sha256(blob.encode()).hexdigest()
 
@@ -90,8 +93,8 @@ class Cache:
             (self.root / f"{key}.json").write_text(json.dumps(asdict(completion), ensure_ascii=False))
 
 
-async def _call(provider: Provider, messages, json_mode, cache: Cache, sem: asyncio.Semaphore):
-    key = cache.key(provider.spec, messages, json_mode)
+async def _call(provider: Provider, messages, json_mode, cache: Cache, sem: asyncio.Semaphore, attempt: int = 0):
+    key = cache.key(provider.spec, messages, json_mode, attempt)
     hit = cache.get(key)
     if hit:
         return hit, True
@@ -118,19 +121,48 @@ async def _evaluate(case: Case, ds: Dataset, prompt: PromptVersion, provider: Pr
         return record
     record.update(output=c.text, latency_ms=c.latency_ms, input_tokens=c.input_tokens,
                   output_tokens=c.output_tokens, cost_usd=c.cost_usd, cached=cached)
-    _, results = grade(case, ds.output_schema, c.text)
+    _regrade(record, case, ds)
+    if judge:
+        record["judge"] = await _judge(judge, ds, case, c.text, cache, sem)
+    _finalize(record)
+    return record
+
+
+def _regrade(record: dict, case: Case, ds: Dataset) -> None:
+    _, results = grade(case, ds.output_schema, record["output"])
     record["checks"] = as_dicts(results)
     record["det_pass"] = all(r.passed for r in results)
-    if judge:
-        try:
-            jc, _ = await _call(judge, judge_messages(ds.task, case, c.text), False, cache, sem)
-            record["judge"] = {**parse_judgement(jc.text), "cost_usd": jc.cost_usd,
-                               "input_tokens": jc.input_tokens, "output_tokens": jc.output_tokens}
-        except ProviderError as exc:
-            record["judge"] = {"scores": {}, "passed": False, "deductions": [], "verdict_raw": None,
-                               "error": str(exc), "cost_usd": 0.0}
-    record["passed"] = record["det_pass"] and (record["judge"] is None or record["judge"]["passed"])
-    return record
+
+
+async def _judge(judge: Provider, ds: Dataset, case: Case, text: str, cache: Cache,
+                 sem: asyncio.Semaphore) -> dict:
+    """Judge one answer against the dataset-level contract (task + schema + reviewer notes).
+
+    An invalid reply (no JSON, scores outside 1-5) is retried once; if it is still invalid the
+    record carries judge_error=True. cost_usd sums the billed cost of every attempt; `cached` is
+    True when every attempt was replayed from the cache (nothing billed this time).
+    """
+    messages = judge_messages(ds.task, case, text, ds.output_schema)
+    cost, tokens_in, tokens_out, hits = 0.0, 0, 0, []
+    try:
+        for attempt in range(JUDGE_ATTEMPTS):
+            jc, hit = await _call(judge, messages, False, cache, sem, attempt)
+            verdict = parse_judgement(jc.text)
+            cost, tokens_in, tokens_out = cost + jc.cost_usd, tokens_in + jc.input_tokens, tokens_out + jc.output_tokens
+            hits.append(hit)
+            if not verdict["judge_error"]:
+                break
+        return {**verdict, "cost_usd": round(cost, 8), "cached": all(hits), "attempts": len(hits),
+                "rubric_version": RUBRIC_VERSION, "input_tokens": tokens_in, "output_tokens": tokens_out}
+    except ProviderError as exc:
+        return {"scores": {}, "passed": False, "deductions": [], "verdict_raw": None, "judge_error": True,
+                "verdict_agrees": None, "error": str(exc), "cost_usd": 0.0, "rubric_version": RUBRIC_VERSION}
+
+
+def _finalize(record: dict) -> None:
+    j = record["judge"]
+    record["rubric_version"] = j.get("rubric_version", "rubric-v1") if j else None
+    record["passed"] = record["det_pass"] and (j is None or j["passed"])
 
 
 async def run_eval(datasets: list[Dataset], prompts: list[PromptVersion], models: list[ModelSpec],
@@ -160,6 +192,64 @@ async def run_eval(datasets: list[Dataset], prompts: list[PromptVersion], models
             "prompts": [{"id": p.id, "description": p.description, "json_mode": p.json_mode} for p in prompts],
             "datasets": [{"name": d.name, "cases": len(d.cases[:limit])} for d in datasets]}
     return records, meta
+
+
+class RejudgeError(ValueError):
+    pass
+
+
+async def rejudge_records(records: list[dict], datasets: list[Dataset], judge_spec: ModelSpec | None,
+                          cache_dir: Path | None, mode: str = "all", concurrency: int = 8,
+                          client: httpx.AsyncClient | None = None) -> tuple[list[dict], float]:
+    """Re-grade frozen answers with the current rules and/or rubric. There is no generation path:
+    only the judge provider is ever built, and the answer text, generation latency, tokens and cost
+    are copied from the source record. mode: "all" | "rules" (rules only) | "judge" (judge only).
+
+    Returns (new records, wall seconds). Each new record keeps a `previous` snapshot for flip reports.
+    """
+    if mode not in ("all", "rules", "judge"):
+        raise ValueError(f"mode must be all, rules or judge, got {mode!r}")
+    if mode != "rules" and judge_spec is None:
+        raise RejudgeError("re-judging needs a judge in the config")
+    cases = {(d.name, c.id): (d, c) for d in datasets for c in d.cases}
+    missing = sorted({f"{r['dataset']}/{r['case_id']}" for r in records} - {f"{k[0]}/{k[1]}" for k in cases})
+    if missing:
+        raise RejudgeError(f"cases not in the current datasets: {missing[:5]}")
+    frozen = [r for r in records if r.get("output") is None and not r.get("error")]
+    if frozen:
+        raise RejudgeError(f"{len(frozen)} records have neither an answer nor an error; refusing to guess")
+    own_client = client is None and mode != "rules"
+    client = client or (httpx.AsyncClient(timeout=httpx.Timeout(90.0)) if mode != "rules" else None)
+    started = time.time()
+    try:
+        judge = make_provider(judge_spec, client) if mode != "rules" else None
+        sem = asyncio.Semaphore(concurrency)
+        caches: dict[str, Cache] = {}
+
+        async def one(src: dict) -> dict:
+            r = json.loads(json.dumps(src))  # deep copy; the source list is never mutated
+            r["previous"] = {"det_pass": src["det_pass"], "judge_passed": (src.get("judge") or {}).get("passed"),
+                             "passed": src["passed"], "rubric_version": src.get("rubric_version", "rubric-v1"),
+                             "failed_checks": [c["name"] for c in src["checks"] if not c["passed"]]}
+            if r.get("error"):  # generation failed: nothing to grade, stays a failure
+                return r
+            ds, case = cases[(r["dataset"], r["case_id"])]
+            if mode != "judge":
+                _regrade(r, case, ds)
+            if mode != "rules":
+                # salt with the source run's tag so each run keeps its own judge sample (stability)
+                tag = r.get("run_tag", "")
+                cache = caches.setdefault(tag, Cache(cache_dir, tag))
+                r["judge"] = await _judge(judge, ds, case, r["output"], cache, sem)
+            _finalize(r)
+            r["engine_version"] = engine_version()
+            return r
+
+        out = await asyncio.gather(*(one(r) for r in records))
+    finally:
+        if own_client:
+            await client.aclose()
+    return list(out), round(time.time() - started, 1)
 
 
 def write_results(records: list[dict], meta: dict, out_dir: Path) -> None:

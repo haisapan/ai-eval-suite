@@ -8,16 +8,16 @@
     "deepseek-v4.1-flash@v1_baseline": {
       "cases": 36,
       "pass_rates": {
-        "run-1": 0.7778,
-        "run-2": 0.75,
-        "run-3": 0.7222
+        "run-1": 0.75,
+        "run-2": 0.8056,
+        "run-3": 0.8056
       },
-      "mean": 0.75,
-      "min": 0.7222,
-      "max": 0.7778,
+      "mean": 0.7871,
+      "min": 0.75,
+      "max": 0.8056,
       "spread": 0.0556,
-      "always_pass": 24,
-      "always_fail": 7,
+      "always_pass": 26,
+      "always_fail": 6,
       "flaky": [
         {
           "dataset": "bilingual_cx_qa",
@@ -30,29 +30,20 @@
         },
         {
           "dataset": "bilingual_cx_qa",
+          "case_id": "cx-02",
+          "results": [
+            false,
+            true,
+            false
+          ]
+        },
+        {
+          "dataset": "bilingual_cx_qa",
           "case_id": "cx-03",
           "results": [
-            true,
             false,
+            true,
             true
-          ]
-        },
-        {
-          "dataset": "bilingual_cx_qa",
-          "case_id": "cx-06",
-          "results": [
-            true,
-            true,
-            false
-          ]
-        },
-        {
-          "dataset": "bilingual_cx_qa",
-          "case_id": "cx-09",
-          "results": [
-            true,
-            true,
-            false
           ]
         },
         {
@@ -61,7 +52,7 @@
           "results": [
             false,
             true,
-            false
+            true
           ]
         }
       ]
@@ -69,14 +60,14 @@
     "deepseek-v4.1-flash@v2_improved": {
       "cases": 36,
       "pass_rates": {
-        "run-1": 0.9167,
-        "run-2": 0.9722,
-        "run-3": 0.9444
+        "run-1": 0.9722,
+        "run-2": 0.9444,
+        "run-3": 0.8889
       },
-      "mean": 0.9444,
-      "min": 0.9167,
+      "mean": 0.9352,
+      "min": 0.8889,
       "max": 0.9722,
-      "spread": 0.0555,
+      "spread": 0.0833,
       "always_pass": 30,
       "always_fail": 0,
       "flaky": [
@@ -91,15 +82,6 @@
         },
         {
           "dataset": "bilingual_cx_qa",
-          "case_id": "cx-04",
-          "results": [
-            false,
-            true,
-            true
-          ]
-        },
-        {
-          "dataset": "bilingual_cx_qa",
           "case_id": "cx-08",
           "results": [
             true,
@@ -109,10 +91,10 @@
         },
         {
           "dataset": "bilingual_cx_qa",
-          "case_id": "cx-10",
+          "case_id": "cx-12",
           "results": [
-            false,
             true,
+            false,
             true
           ]
         },
@@ -120,8 +102,17 @@
           "dataset": "order_intake",
           "case_id": "ord-06",
           "results": [
-            false,
             true,
+            true,
+            false
+          ]
+        },
+        {
+          "dataset": "order_intake",
+          "case_id": "ord-10",
+          "results": [
+            true,
+            false,
             true
           ]
         },
@@ -129,9 +120,9 @@
           "dataset": "order_intake",
           "case_id": "ord-11",
           "results": [
-            true,
             false,
-            true
+            true,
+            false
           ]
         }
       ]
@@ -139,16 +130,16 @@
     "mistral-small-2603@v1_baseline": {
       "cases": 36,
       "pass_rates": {
-        "run-1": 0.5278,
-        "run-2": 0.5278,
-        "run-3": 0.5556
+        "run-1": 0.5833,
+        "run-2": 0.5833,
+        "run-3": 0.5833
       },
-      "mean": 0.5371,
-      "min": 0.5278,
-      "max": 0.5556,
-      "spread": 0.0278,
-      "always_pass": 16,
-      "always_fail": 13,
+      "mean": 0.5833,
+      "min": 0.5833,
+      "max": 0.5833,
+      "spread": 0.0,
+      "always_pass": 19,
+      "always_fail": 12,
       "flaky": [
         {
           "dataset": "bilingual_cx_qa",
@@ -188,24 +179,6 @@
         },
         {
           "dataset": "order_intake",
-          "case_id": "ord-01",
-          "results": [
-            false,
-            true,
-            true
-          ]
-        },
-        {
-          "dataset": "order_intake",
-          "case_id": "ord-02",
-          "results": [
-            true,
-            false,
-            true
-          ]
-        },
-        {
-          "dataset": "order_intake",
           "case_id": "ord-07",
           "results": [
             true,
@@ -218,15 +191,15 @@
     "mistral-small-2603@v2_improved": {
       "cases": 36,
       "pass_rates": {
-        "run-1": 0.3333,
+        "run-1": 0.3889,
         "run-2": 0.4722,
-        "run-3": 0.3889
+        "run-3": 0.4167
       },
-      "mean": 0.3981,
-      "min": 0.3333,
+      "mean": 0.4259,
+      "min": 0.3889,
       "max": 0.4722,
-      "spread": 0.1389,
-      "always_pass": 10,
+      "spread": 0.0833,
+      "always_pass": 13,
       "always_fail": 18,
       "flaky": [
         {
@@ -234,24 +207,6 @@
           "case_id": "cx-05",
           "results": [
             true,
-            true,
-            false
-          ]
-        },
-        {
-          "dataset": "bilingual_cx_qa",
-          "case_id": "cx-07",
-          "results": [
-            true,
-            true,
-            false
-          ]
-        },
-        {
-          "dataset": "bilingual_cx_qa",
-          "case_id": "cx-11",
-          "results": [
-            false,
             true,
             false
           ]
@@ -280,21 +235,12 @@
           "results": [
             false,
             true,
-            true
+            false
           ]
         },
         {
           "dataset": "rag_bilingual",
           "case_id": "rag-08",
-          "results": [
-            false,
-            true,
-            true
-          ]
-        },
-        {
-          "dataset": "rag_bilingual",
-          "case_id": "rag-12",
           "results": [
             false,
             true,
@@ -306,20 +252,20 @@
     "qwen3.8-flash@v1_baseline": {
       "cases": 36,
       "pass_rates": {
-        "run-1": 0.5833,
-        "run-2": 0.5833,
+        "run-1": 0.5556,
+        "run-2": 0.6111,
         "run-3": 0.5556
       },
       "mean": 0.5741,
       "min": 0.5556,
-      "max": 0.5833,
-      "spread": 0.0277,
+      "max": 0.6111,
+      "spread": 0.0555,
       "always_pass": 16,
       "always_fail": 12,
       "flaky": [
         {
           "dataset": "bilingual_cx_qa",
-          "case_id": "cx-01",
+          "case_id": "cx-02",
           "results": [
             true,
             false,
@@ -332,15 +278,6 @@
           "results": [
             false,
             true,
-            true
-          ]
-        },
-        {
-          "dataset": "bilingual_cx_qa",
-          "case_id": "cx-06",
-          "results": [
-            true,
-            false,
             true
           ]
         },
@@ -388,32 +325,32 @@
             false,
             true
           ]
+        },
+        {
+          "dataset": "order_intake",
+          "case_id": "ord-09",
+          "results": [
+            false,
+            true,
+            true
+          ]
         }
       ]
     },
     "qwen3.8-flash@v2_improved": {
       "cases": 36,
       "pass_rates": {
-        "run-1": 0.9167,
+        "run-1": 0.9444,
         "run-2": 0.8333,
-        "run-3": 0.8611
+        "run-3": 0.8889
       },
-      "mean": 0.8704,
+      "mean": 0.8889,
       "min": 0.8333,
-      "max": 0.9167,
-      "spread": 0.0834,
+      "max": 0.9444,
+      "spread": 0.1111,
       "always_pass": 28,
-      "always_fail": 2,
+      "always_fail": 1,
       "flaky": [
-        {
-          "dataset": "bilingual_cx_qa",
-          "case_id": "cx-03",
-          "results": [
-            true,
-            true,
-            false
-          ]
-        },
         {
           "dataset": "bilingual_cx_qa",
           "case_id": "cx-04",
@@ -425,11 +362,11 @@
         },
         {
           "dataset": "bilingual_cx_qa",
-          "case_id": "cx-05",
+          "case_id": "cx-09",
           "results": [
-            true,
             false,
-            true
+            true,
+            false
           ]
         },
         {
@@ -445,7 +382,25 @@
           "dataset": "bilingual_cx_qa",
           "case_id": "cx-12",
           "results": [
+            true,
             false,
+            true
+          ]
+        },
+        {
+          "dataset": "order_intake",
+          "case_id": "ord-10",
+          "results": [
+            true,
+            false,
+            true
+          ]
+        },
+        {
+          "dataset": "order_intake",
+          "case_id": "ord-11",
+          "results": [
+            true,
             false,
             true
           ]

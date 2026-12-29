@@ -1,4 +1,4 @@
-"""Command line: run, compare (with CI gate), stability, calibrate, report."""
+"""Command line: run, rejudge (frozen answers), compare (with CI gate), stability, calibrate, report."""
 
 from __future__ import annotations
 
@@ -10,11 +10,11 @@ from pathlib import Path
 
 import yaml
 
-from .compare import diff, diff_markdown, gate, stability, stability_markdown, summarize
+from .compare import diff, diff_markdown, flips, flips_markdown, gate, stability, stability_markdown, summarize
 from .dataset import load_dataset
-from .judge import calibrate, calibration_markdown, export_review
+from .judge import RUBRIC_VERSION, calibrate, calibration_markdown, export_review
 from .providers import MissingCredential, ModelSpec
-from .runner import load_prompt, read_results, run_eval, write_results
+from .runner import RejudgeError, load_prompt, read_results, rejudge_records, run_eval, write_results
 
 
 def load_config(path: Path) -> dict:
@@ -67,6 +67,55 @@ def cmd_run(args) -> int:
     return 1 if errors == len(records) else 0
 
 
+def cmd_rejudge(args) -> int:
+    """Re-grade frozen answers with the current rules and rubric. Never calls a model under test."""
+    import time
+
+    src = Path(args.source)
+    src_dir = src if src.is_dir() else src.parent
+    lines = (src / "results.jsonl" if src.is_dir() else src).read_text(encoding="utf-8").splitlines()
+    records = [json.loads(line) for line in lines if line.strip()]
+    meta_path = src_dir / "run_meta.json"
+    meta = json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else {}
+    cfg = load_config(Path(args.config))
+    root = cfg["_root"]
+    datasets = [load_dataset(root / p) for p in cfg["datasets"]]
+    mode = "rules" if args.rules_only else "judge" if args.judge_only else "all"
+    judge = ModelSpec.from_dict(cfg["judge"]) if cfg.get("judge") and mode != "rules" else None
+    cache = root / cfg.get("cache_dir", ".cache")
+    try:
+        new, wall = asyncio.run(rejudge_records(records, datasets, judge, cache, mode, cfg.get("concurrency", 8)))
+    except (MissingCredential, RejudgeError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    judged = [r["judge"] for r in new if r.get("judge") and r.get("rubric_version") == RUBRIC_VERSION
+              and mode != "rules"]
+    fresh = [j for j in judged if not j.get("cached")]
+    meta = {**meta, "rejudge": {
+        "source": str(src), "mode": mode, "rejudged_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "wall_seconds": wall, "rubric_version": RUBRIC_VERSION if mode != "rules" else
+        sorted({r.get("rubric_version") or "none" for r in new}),
+        "judge": {"id": judge.id, "model": judge.model} if judge else None,
+        "judge_calls": len(judged), "judge_cost_usd": round(sum(j.get("cost_usd", 0.0) for j in judged), 6),
+        "judge_calls_billed_now": len(fresh),
+        "judge_cost_usd_billed_now": round(sum(j.get("cost_usd", 0.0) for j in fresh), 6),
+        "generation": "frozen answers from the source; latency, tokens and cost are as measured when generated"}}
+    out = Path(args.out)
+    write_results(new, meta, out)
+    f = flips(records, new)
+    _write(str(out / "flips.json"), json.dumps(f, ensure_ascii=False, indent=2))
+    _write(str(out / "flips.md"), flips_markdown(f, f"Flips: {src_dir.name} → {out.name} (mode {mode})"))
+    if any(r.get("judge") for r in new):
+        n = export_review(new, out / "human_review_sample.csv", cfg.get("review_sample_size", 24))
+        print(f"human review sample: {n} rows -> {out / 'human_review_sample.csv'}")
+    print_summary(summarize(new))
+    r = meta["rejudge"]
+    print(f"{len(new)} frozen answers re-graded (mode {mode}), {f['flipped']} flips, judge calls "
+          f"{r['judge_calls']} ({r['judge_calls_billed_now']} billed now, ${r['judge_cost_usd_billed_now']:.4f}), "
+          f"{wall}s -> {out}")
+    return 0
+
+
 def cmd_compare(args) -> int:
     records, _ = read_results(Path(args.results))
     d = diff(records, args.baseline, args.candidate)
@@ -114,7 +163,7 @@ def cmd_calibrate(args) -> int:
 
 
 def cmd_report(args) -> int:
-    from .report import build_report, live_section  # keeps run/compare free of the HTML template
+    from .report import adjudication_section, build_report, live_section, refinement_section  # HTML only here
 
     records, meta = read_results(Path(args.results))
     cfg = load_config(Path(args.config)) if args.config and Path(args.config).exists() else None
@@ -135,6 +184,18 @@ def cmd_report(args) -> int:
                                      live_cfg.get("targets", {}), history)
     if args.calibration:
         extra["calibration"] = json.loads(Path(args.calibration).read_text(encoding="utf-8"))
+    if args.before:  # the same frozen answers graded by the previous rules / rubric
+        before, _ = read_results(Path(args.before))
+        if args.adjudication:
+            adj = [json.loads(x) for x in Path(args.adjudication).read_text(encoding="utf-8").splitlines() if x.strip()]
+            extra["adjudication"] = adjudication_section(adj, before, records)
+        run_dirs = [Path(args.results)] + [Path(d) for d in (args.runs or []) if Path(d) != Path(args.results)]
+        flip_files = {d.name: d / "flips.json" for d in run_dirs}
+        extra["refinement"] = refinement_section(
+            before, records, meta,
+            {name: json.loads(f.read_text(encoding="utf-8")) for name, f in flip_files.items() if f.exists()},
+            stability(load_runs(args.before_runs, args.run_labels)) if args.before_runs else None,
+            extra.get("stability"))
     _write(args.out, build_report(records, meta, pairs, datasets, **extra))
     print(f"report -> {args.out}")
     return 0
@@ -156,6 +217,15 @@ def main(argv=None) -> int:
     r.add_argument("--run-tag", default="",
                    help="salt for the request cache, e.g. run-2: repeat runs make fresh calls (multi-run stability)")
     r.set_defaults(fn=cmd_run)
+
+    rj = sub.add_parser("rejudge", help="re-grade frozen answers with the current rules and rubric (no generation)")
+    rj.add_argument("--source", required=True, help="results.jsonl (or its run directory) with the frozen answers")
+    rj.add_argument("--out", required=True, help="new run directory (results, flips.md / flips.json, review CSV)")
+    rj.add_argument("--config", default="eval.yaml", help="datasets and judge")
+    only = rj.add_mutually_exclusive_group()
+    only.add_argument("--rules-only", action="store_true", help="re-run deterministic checks, keep the old judge")
+    only.add_argument("--judge-only", action="store_true", help="re-run the judge, keep the old checks")
+    rj.set_defaults(fn=cmd_rejudge)
 
     c = sub.add_parser("compare", help="diff two variants and apply the regression gate")
     c.add_argument("--results", default="results/latest")
@@ -190,6 +260,9 @@ def main(argv=None) -> int:
     h.add_argument("--live", help="results directory of a live HttpTarget run")
     h.add_argument("--live-config", default="eval.kb-live.yaml", help="config of the live run (datasets, targets)")
     h.add_argument("--calibration", help="JSON written by `eval-suite calibrate`")
+    h.add_argument("--before", help="results directory of the same answers under the previous rules/rubric")
+    h.add_argument("--before-runs", nargs="+", help="previous-rubric directories of the repeat runs (stability)")
+    h.add_argument("--adjudication", help="JSONL of the multi-model adjudication of the disagreements (needs --before)")
     h.add_argument("--out", default="reports/benchmark-report.html")
     h.set_defaults(fn=cmd_report)
 

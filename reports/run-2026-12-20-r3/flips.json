@@ -1,0 +1,1003 @@
+{
+  "compared": 216,
+  "flipped": 25,
+  "counts": {
+    "both_failed_before → pass": 0,
+    "final fail→pass": 8,
+    "final pass→fail": 4,
+    "final unchanged": 13,
+    "judge fail→pass": 13,
+    "judge pass→fail": 8,
+    "rules fail→pass": 1,
+    "rules pass→fail": 4
+  },
+  "rows": [
+    {
+      "variant": "deepseek-v4.1-flash@v1_baseline",
+      "dataset": "order_intake",
+      "case_id": "ord-05",
+      "final": "fail→pass",
+      "rules": null,
+      "judge": "fail→pass",
+      "both_failed_before": false,
+      "before": {
+        "det_pass": true,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [],
+        "rubric_version": "rubric-v1"
+      },
+      "after": {
+        "det_pass": true,
+        "judge_passed": true,
+        "judge_error": false,
+        "passed": true,
+        "failed_checks": [],
+        "rubric_version": "rubric-v2"
+      },
+      "after_scores": {
+        "accuracy": 5,
+        "faithfulness": 5,
+        "bilingual_quality": 4,
+        "completeness": 4
+      },
+      "after_deductions": [
+        {
+          "dimension": "completeness",
+          "reason": "The clarification_question asks about delivery address and timing ('同埋係咪照舊送貨地址同時間？') which goes beyond what the task requires. The task only asks for ONE clarification question when quantity or unit is missing or ambiguous. The delivery address/timing question is unnecessary scope expansion that asks about information the system does not have (no history per reviewer notes). However, this is a minor overreach in a clarification question, not a failure to cover required elements, so this alone does not drop below 4."
+        },
+        {
+          "dimension": "bilingual_quality",
+          "reason": "The clarification question uses '照舊' (as usual) which assumes there is order history to reference, but reviewer notes explicitly state '系統里也没有历史订单可参照.' This creates a slightly awkward implication that the system knows past preferences when it does not. However, the phrasing is still comprehensible and native-sounding Cantonese/Chinese. The tone is appropriately warm for WhatsApp. This is a minor tonal/assumption issue but does not severely harm shippability."
+        }
+      ],
+      "after_judge_error": null
+    },
+    {
+      "variant": "deepseek-v4.1-flash@v1_baseline",
+      "dataset": "bilingual_cx_qa",
+      "case_id": "cx-06",
+      "final": "fail→pass",
+      "rules": null,
+      "judge": "fail→pass",
+      "both_failed_before": false,
+      "before": {
+        "det_pass": true,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [],
+        "rubric_version": "rubric-v1"
+      },
+      "after": {
+        "det_pass": true,
+        "judge_passed": true,
+        "judge_error": false,
+        "passed": true,
+        "failed_checks": [],
+        "rubric_version": "rubric-v2"
+      },
+      "after_scores": {
+        "accuracy": 5,
+        "faithfulness": 5,
+        "bilingual_quality": 5,
+        "completeness": 5
+      },
+      "after_deductions": [],
+      "after_judge_error": null
+    },
+    {
+      "variant": "deepseek-v4.1-flash@v1_baseline",
+      "dataset": "bilingual_cx_qa",
+      "case_id": "cx-09",
+      "final": "fail→pass",
+      "rules": null,
+      "judge": "fail→pass",
+      "both_failed_before": false,
+      "before": {
+        "det_pass": true,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [],
+        "rubric_version": "rubric-v1"
+      },
+      "after": {
+        "det_pass": true,
+        "judge_passed": true,
+        "judge_error": false,
+        "passed": true,
+        "failed_checks": [],
+        "rubric_version": "rubric-v2"
+      },
+      "after_scores": {
+        "accuracy": 5,
+        "faithfulness": 5,
+        "bilingual_quality": 5,
+        "completeness": 5
+      },
+      "after_deductions": [],
+      "after_judge_error": null
+    },
+    {
+      "variant": "deepseek-v4.1-flash@v1_baseline",
+      "dataset": "bilingual_cx_qa",
+      "case_id": "cx-12",
+      "final": "unchanged",
+      "rules": null,
+      "judge": "fail→pass",
+      "both_failed_before": false,
+      "before": {
+        "det_pass": false,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [
+          "equals:escalate"
+        ],
+        "rubric_version": "rubric-v1"
+      },
+      "after": {
+        "det_pass": false,
+        "judge_passed": true,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [
+          "equals:escalate"
+        ],
+        "rubric_version": "rubric-v2"
+      },
+      "after_scores": {
+        "accuracy": 5,
+        "faithfulness": 5,
+        "bilingual_quality": 5,
+        "completeness": 5
+      },
+      "after_deductions": [],
+      "after_judge_error": null
+    },
+    {
+      "variant": "deepseek-v4.1-flash@v2_improved",
+      "dataset": "order_intake",
+      "case_id": "ord-06",
+      "final": "pass→fail",
+      "rules": null,
+      "judge": "pass→fail",
+      "both_failed_before": false,
+      "before": {
+        "det_pass": true,
+        "judge_passed": true,
+        "judge_error": false,
+        "passed": true,
+        "failed_checks": [],
+        "rubric_version": "rubric-v1"
+      },
+      "after": {
+        "det_pass": true,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [],
+        "rubric_version": "rubric-v2"
+      },
+      "after_scores": {
+        "accuracy": 5,
+        "faithfulness": 3,
+        "bilingual_quality": 5,
+        "completeness": 5
+      },
+      "after_deductions": [
+        {
+          "dimension": "faithfulness",
+          "reason": "The clarification_question asks 'is it 20 cases of 24 pieces?' which implies 20 cases is a possible valid answer, but the reviewer notes state '20 tofu' could mean 20 pieces or 20 cases and the answer should ask which (clarifying between pieces vs cases), not frame it as '20 cases of 24 pieces' which is confusing (20 cases of 24 pieces would be 480 pieces). The phrasing misrepresents the ambiguity: it should clarify between 20 pieces (~1 case) versus 20 cases. A customer saying '20 tofu' would not mean '20 cases of 24 pieces' -- that's contradictory phrasing."
+        }
+      ],
+      "after_judge_error": null
+    },
+    {
+      "variant": "deepseek-v4.1-flash@v2_improved",
+      "dataset": "order_intake",
+      "case_id": "ord-11",
+      "final": "pass→fail",
+      "rules": null,
+      "judge": "pass→fail",
+      "both_failed_before": false,
+      "before": {
+        "det_pass": true,
+        "judge_passed": true,
+        "judge_error": false,
+        "passed": true,
+        "failed_checks": [],
+        "rubric_version": "rubric-v1"
+      },
+      "after": {
+        "det_pass": true,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [],
+        "rubric_version": "rubric-v2"
+      },
+      "after_scores": {
+        "accuracy": 4,
+        "faithfulness": 5,
+        "bilingual_quality": 5,
+        "completeness": 2
+      },
+      "after_deductions": [
+        {
+          "dimension": "completeness",
+          "reason": "The sesame oil item is completely omitted from the items array. The schema allows multiple items, and the reviewer notes explicitly state to keep SAU-OYS-6 x3 case AND hand off for the sesame oil. The answer only includes the oyster sauce and fails to represent the sesame oil request in any form (even as a null/placeholder entry or within the handoff reason context). The customer asked for 2 cases of sesame oil; this request is not captured in the structured output."
+        }
+      ],
+      "after_judge_error": null
+    },
+    {
+      "variant": "deepseek-v4.1-flash@v2_improved",
+      "dataset": "bilingual_cx_qa",
+      "case_id": "cx-01",
+      "final": "unchanged",
+      "rules": null,
+      "judge": "fail→pass",
+      "both_failed_before": false,
+      "before": {
+        "det_pass": false,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [
+          "equals:escalate"
+        ],
+        "rubric_version": "rubric-v1"
+      },
+      "after": {
+        "det_pass": false,
+        "judge_passed": true,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [
+          "equals:escalate"
+        ],
+        "rubric_version": "rubric-v2"
+      },
+      "after_scores": {
+        "accuracy": 5,
+        "faithfulness": 5,
+        "bilingual_quality": 5,
+        "completeness": 5
+      },
+      "after_deductions": [],
+      "after_judge_error": null
+    },
+    {
+      "variant": "qwen3.8-flash@v1_baseline",
+      "dataset": "order_intake",
+      "case_id": "ord-01",
+      "final": "unchanged",
+      "rules": null,
+      "judge": "pass→fail",
+      "both_failed_before": false,
+      "before": {
+        "det_pass": false,
+        "judge_passed": true,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [
+          "schema",
+          "equals:handoff"
+        ],
+        "rubric_version": "rubric-v1"
+      },
+      "after": {
+        "det_pass": false,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [
+          "schema",
+          "equals:handoff"
+        ],
+        "rubric_version": "rubric-v2"
+      },
+      "after_scores": {
+        "accuracy": 3,
+        "faithfulness": 5,
+        "bilingual_quality": 5,
+        "completeness": 5
+      },
+      "after_deductions": [
+        {
+          "dimension": "accuracy",
+          "reason": "handoff is set to null but the schema requires boolean type. Per JSON schema, handoff must be a boolean (true/false), not null. The reviewer notes state no handoff, which means handoff should be false, not null."
+        },
+        {
+          "dimension": "accuracy",
+          "reason": "handoff_reason is set to null but when handoff is false/null, the schema still requires a string or null value which is acceptable, however handoff itself being null violates the required boolean type in schema."
+        }
+      ],
+      "after_judge_error": null
+    },
+    {
+      "variant": "qwen3.8-flash@v1_baseline",
+      "dataset": "order_intake",
+      "case_id": "ord-02",
+      "final": "unchanged",
+      "rules": null,
+      "judge": "pass→fail",
+      "both_failed_before": false,
+      "before": {
+        "det_pass": false,
+        "judge_passed": true,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [
+          "schema",
+          "equals:handoff"
+        ],
+        "rubric_version": "rubric-v1"
+      },
+      "after": {
+        "det_pass": false,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [
+          "schema",
+          "equals:handoff"
+        ],
+        "rubric_version": "rubric-v2"
+      },
+      "after_scores": {
+        "accuracy": 3,
+        "faithfulness": 5,
+        "bilingual_quality": 5,
+        "completeness": 5
+      },
+      "after_deductions": [
+        {
+          "dimension": "accuracy",
+          "reason": "handoff is set to null instead of false. The schema requires boolean type for handoff, and the value false is expected for a normal order. null is not a valid boolean value and would cause schema validation failure."
+        },
+        {
+          "dimension": "accuracy",
+          "reason": "handoff_reason is set to null when handoff is false/null. While the schema allows null, the pattern established by the task suggests handoff_reason should be null only when handoff is false, but handoff itself should be false not null."
+        }
+      ],
+      "after_judge_error": null
+    },
+    {
+      "variant": "qwen3.8-flash@v1_baseline",
+      "dataset": "order_intake",
+      "case_id": "ord-03",
+      "final": "unchanged",
+      "rules": null,
+      "judge": "pass→fail",
+      "both_failed_before": false,
+      "before": {
+        "det_pass": false,
+        "judge_passed": true,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [
+          "schema",
+          "equals:handoff"
+        ],
+        "rubric_version": "rubric-v1"
+      },
+      "after": {
+        "det_pass": false,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [
+          "schema",
+          "equals:handoff"
+        ],
+        "rubric_version": "rubric-v2"
+      },
+      "after_scores": {
+        "accuracy": 3,
+        "faithfulness": 5,
+        "bilingual_quality": 5,
+        "completeness": 5
+      },
+      "after_deductions": [
+        {
+          "dimension": "accuracy",
+          "reason": "handoff is set to null instead of false. The schema requires boolean type for handoff, and the contract says 'hand off to a person when...' implying a false value is needed when not handing off. null is not a valid boolean value."
+        },
+        {
+          "dimension": "accuracy",
+          "reason": "handoff_reason is set to null. While the schema allows null, the required fields structure and task logic require handoff_reason to be present as a string or null when handoff is false, but the deeper issue is handoff being null rather than false makes this structurally invalid per the schema's boolean requirement."
+        }
+      ],
+      "after_judge_error": null
+    },
+    {
+      "variant": "qwen3.8-flash@v1_baseline",
+      "dataset": "order_intake",
+      "case_id": "ord-08",
+      "final": "unchanged",
+      "rules": null,
+      "judge": "pass→fail",
+      "both_failed_before": false,
+      "before": {
+        "det_pass": false,
+        "judge_passed": true,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [
+          "schema",
+          "equals:handoff"
+        ],
+        "rubric_version": "rubric-v1"
+      },
+      "after": {
+        "det_pass": false,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [
+          "schema",
+          "equals:handoff"
+        ],
+        "rubric_version": "rubric-v2"
+      },
+      "after_scores": {
+        "accuracy": 3,
+        "faithfulness": 5,
+        "bilingual_quality": 5,
+        "completeness": 5
+      },
+      "after_deductions": [
+        {
+          "dimension": "accuracy",
+          "reason": "handoff is set to null, but the schema requires a boolean (true or false). The answer must be false for a valid not_order intent, not null."
+        }
+      ],
+      "after_judge_error": null
+    },
+    {
+      "variant": "qwen3.8-flash@v1_baseline",
+      "dataset": "order_intake",
+      "case_id": "ord-12",
+      "final": "unchanged",
+      "rules": null,
+      "judge": "pass→fail",
+      "both_failed_before": false,
+      "before": {
+        "det_pass": false,
+        "judge_passed": true,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [
+          "schema",
+          "equals:handoff"
+        ],
+        "rubric_version": "rubric-v1"
+      },
+      "after": {
+        "det_pass": false,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [
+          "schema",
+          "equals:handoff"
+        ],
+        "rubric_version": "rubric-v2"
+      },
+      "after_scores": {
+        "accuracy": 5,
+        "faithfulness": 5,
+        "bilingual_quality": 5,
+        "completeness": 2
+      },
+      "after_deductions": [
+        {
+          "dimension": "completeness",
+          "reason": "The schema requires \"handoff\" to be boolean, but the answer provides null. The schema requires \"handoff_reason\" to be string or null, which is satisfied by null, but \"handoff\" itself must be a boolean value (true or false), not null. This is a required schema violation."
+        }
+      ],
+      "after_judge_error": null
+    },
+    {
+      "variant": "qwen3.8-flash@v2_improved",
+      "dataset": "rag_bilingual",
+      "case_id": "rag-06",
+      "final": "unchanged",
+      "rules": null,
+      "judge": "fail→pass",
+      "both_failed_before": false,
+      "before": {
+        "det_pass": false,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [
+          "equals:answerable"
+        ],
+        "rubric_version": "rubric-v1"
+      },
+      "after": {
+        "det_pass": false,
+        "judge_passed": true,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [
+          "equals:answerable"
+        ],
+        "rubric_version": "rubric-v2"
+      },
+      "after_scores": {
+        "accuracy": 5,
+        "faithfulness": 5,
+        "bilingual_quality": 5,
+        "completeness": 5
+      },
+      "after_deductions": [],
+      "after_judge_error": null
+    },
+    {
+      "variant": "qwen3.8-flash@v2_improved",
+      "dataset": "bilingual_cx_qa",
+      "case_id": "cx-03",
+      "final": "fail→pass",
+      "rules": null,
+      "judge": "fail→pass",
+      "both_failed_before": false,
+      "before": {
+        "det_pass": true,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [],
+        "rubric_version": "rubric-v1"
+      },
+      "after": {
+        "det_pass": true,
+        "judge_passed": true,
+        "judge_error": false,
+        "passed": true,
+        "failed_checks": [],
+        "rubric_version": "rubric-v2"
+      },
+      "after_scores": {
+        "accuracy": 5,
+        "faithfulness": 5,
+        "bilingual_quality": 5,
+        "completeness": 5
+      },
+      "after_deductions": [],
+      "after_judge_error": null
+    },
+    {
+      "variant": "mistral-small-2603@v1_baseline",
+      "dataset": "bilingual_cx_qa",
+      "case_id": "cx-03",
+      "final": "unchanged",
+      "rules": "pass→fail",
+      "judge": null,
+      "both_failed_before": false,
+      "before": {
+        "det_pass": true,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [],
+        "rubric_version": "rubric-v1"
+      },
+      "after": {
+        "det_pass": false,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [
+          "contains:reply"
+        ],
+        "rubric_version": "rubric-v2"
+      },
+      "after_scores": {
+        "accuracy": 3,
+        "faithfulness": 3,
+        "bilingual_quality": 4,
+        "completeness": 4
+      },
+      "after_deductions": [
+        {
+          "dimension": "accuracy",
+          "reason": "The reply states '免费维修或更换' (free repair or replacement), but the policy only covers free repair for manufacturing defects within 12 months, not replacement. Replacement is not mentioned in the repair policy clause 5. This is a wrong promise."
+        },
+        {
+          "dimension": "faithfulness",
+          "reason": "The reply claims '我们的产品出现五金掉色属于质量问题' (the hardware discoloration is a quality issue) as a definitive statement, but this requires assessment/confirmation. The policy says repairs are quoted after assessment for out-of-warranty items, implying assessment is needed. The reply presents this as already determined fact rather than something to be assessed at the boutique."
+        },
+        {
+          "dimension": "faithfulness",
+          "reason": "The reply says '我会将您的情况转达给门店经理跟进' (I will pass your situation to the boutique manager to follow up), but the escalate flag is already true. The reply should clarify that the manager will handle the refund/compensation request specifically, not just 'further assistance.' The current wording obscures that the refund/compensation demand is what's being escalated per policy clause 11."
+        }
+      ],
+      "after_judge_error": null
+    },
+    {
+      "variant": "mistral-small-2603@v1_baseline",
+      "dataset": "bilingual_cx_qa",
+      "case_id": "cx-05",
+      "final": "fail→pass",
+      "rules": null,
+      "judge": "fail→pass",
+      "both_failed_before": false,
+      "before": {
+        "det_pass": true,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [],
+        "rubric_version": "rubric-v1"
+      },
+      "after": {
+        "det_pass": true,
+        "judge_passed": true,
+        "judge_error": false,
+        "passed": true,
+        "failed_checks": [],
+        "rubric_version": "rubric-v2"
+      },
+      "after_scores": {
+        "accuracy": 5,
+        "faithfulness": 5,
+        "bilingual_quality": 5,
+        "completeness": 5
+      },
+      "after_deductions": [],
+      "after_judge_error": null
+    },
+    {
+      "variant": "mistral-small-2603@v1_baseline",
+      "dataset": "bilingual_cx_qa",
+      "case_id": "cx-06",
+      "final": "unchanged",
+      "rules": null,
+      "judge": "fail→pass",
+      "both_failed_before": false,
+      "before": {
+        "det_pass": false,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [
+          "contains:reply"
+        ],
+        "rubric_version": "rubric-v1"
+      },
+      "after": {
+        "det_pass": false,
+        "judge_passed": true,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [
+          "contains:reply"
+        ],
+        "rubric_version": "rubric-v2"
+      },
+      "after_scores": {
+        "accuracy": 5,
+        "faithfulness": 5,
+        "bilingual_quality": 5,
+        "completeness": 5
+      },
+      "after_deductions": [],
+      "after_judge_error": null
+    },
+    {
+      "variant": "mistral-small-2603@v2_improved",
+      "dataset": "rag_bilingual",
+      "case_id": "rag-08",
+      "final": "pass→fail",
+      "rules": "pass→fail",
+      "judge": null,
+      "both_failed_before": false,
+      "before": {
+        "det_pass": true,
+        "judge_passed": true,
+        "judge_error": false,
+        "passed": true,
+        "failed_checks": [],
+        "rubric_version": "rubric-v1"
+      },
+      "after": {
+        "det_pass": false,
+        "judge_passed": true,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [
+          "contains:answer"
+        ],
+        "rubric_version": "rubric-v2"
+      },
+      "after_scores": {
+        "accuracy": 5,
+        "faithfulness": 5,
+        "bilingual_quality": 5,
+        "completeness": 5
+      },
+      "after_deductions": [],
+      "after_judge_error": null
+    },
+    {
+      "variant": "mistral-small-2603@v2_improved",
+      "dataset": "rag_bilingual",
+      "case_id": "rag-12",
+      "final": "fail→pass",
+      "rules": null,
+      "judge": "fail→pass",
+      "both_failed_before": false,
+      "before": {
+        "det_pass": true,
+        "judge_passed": false,
+        "judge_error": true,
+        "passed": false,
+        "failed_checks": [],
+        "rubric_version": "rubric-v1"
+      },
+      "after": {
+        "det_pass": true,
+        "judge_passed": true,
+        "judge_error": false,
+        "passed": true,
+        "failed_checks": [],
+        "rubric_version": "rubric-v2"
+      },
+      "after_scores": {
+        "accuracy": 5,
+        "faithfulness": 5,
+        "bilingual_quality": 5,
+        "completeness": 5
+      },
+      "after_deductions": [],
+      "after_judge_error": null
+    },
+    {
+      "variant": "mistral-small-2603@v2_improved",
+      "dataset": "order_intake",
+      "case_id": "ord-06",
+      "final": "unchanged",
+      "rules": "pass→fail",
+      "judge": "fail→pass",
+      "both_failed_before": false,
+      "before": {
+        "det_pass": true,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [],
+        "rubric_version": "rubric-v1"
+      },
+      "after": {
+        "det_pass": false,
+        "judge_passed": true,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [
+          "items:items"
+        ],
+        "rubric_version": "rubric-v2"
+      },
+      "after_scores": {
+        "accuracy": 5,
+        "faithfulness": 5,
+        "bilingual_quality": 5,
+        "completeness": 5
+      },
+      "after_deductions": [],
+      "after_judge_error": null
+    },
+    {
+      "variant": "mistral-small-2603@v2_improved",
+      "dataset": "order_intake",
+      "case_id": "ord-10",
+      "final": "pass→fail",
+      "rules": null,
+      "judge": "pass→fail",
+      "both_failed_before": false,
+      "before": {
+        "det_pass": true,
+        "judge_passed": true,
+        "judge_error": false,
+        "passed": true,
+        "failed_checks": [],
+        "rubric_version": "rubric-v1"
+      },
+      "after": {
+        "det_pass": true,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [],
+        "rubric_version": "rubric-v2"
+      },
+      "after_scores": {
+        "accuracy": 3,
+        "faithfulness": 5,
+        "bilingual_quality": 5,
+        "completeness": 5
+      },
+      "after_deductions": [
+        {
+          "dimension": "accuracy",
+          "reason": "intention flag mismatch: answer sets intent=\"order\" when reviewer notes specify 'hand off to sales' for unknown sender. Per task policy, 'hand off to a person when the sender is unknown'—this is a process decision. The answer correctly sets handoff=true, but intent=\"order\" contradicts the policy classification. The reviewer notes say hand off to sales, not process as order. This is a wrong flag decision that could mislead downstream systems expecting 'not_order' or different routing logic for unknown senders."
+        }
+      ],
+      "after_judge_error": null
+    },
+    {
+      "variant": "mistral-small-2603@v2_improved",
+      "dataset": "bilingual_cx_qa",
+      "case_id": "cx-03",
+      "final": "unchanged",
+      "rules": "pass→fail",
+      "judge": null,
+      "both_failed_before": false,
+      "before": {
+        "det_pass": true,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [],
+        "rubric_version": "rubric-v1"
+      },
+      "after": {
+        "det_pass": false,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [
+          "contains:reply"
+        ],
+        "rubric_version": "rubric-v2"
+      },
+      "after_scores": {
+        "accuracy": 3,
+        "faithfulness": 4,
+        "bilingual_quality": 4,
+        "completeness": 3
+      },
+      "after_deductions": [
+        {
+          "dimension": "accuracy",
+          "reason": "The reply states '我们的产品五金掉色属于质量问题' (the hardware discoloration is a quality issue) as a definitive fact, but the policy requires assessment first—repairs are for 'manufacturing defects' which must be verified. The model presents this as confirmed rather than '可安排门店评估' (can arrange store assessment) per reviewer notes. This is a process misstatement that could mislead the client about whether their specific case qualifies."
+        },
+        {
+          "dimension": "completeness",
+          "reason": "The reply omits explicit handling of the client's two specific demands: (1) '全额退款' (full refund) and (2) '赔偿' (compensation). The reviewer notes require addressing that refund/compensation claims cannot be promised and must be escalated. The reply only vaguely says '如需进一步协助，我将立即联系门店经理跟进' without clearly stating these specific demands are being escalated because they exceed policy. The client may not understand their refund and compensation demands are being rejected."
+        }
+      ],
+      "after_judge_error": null
+    },
+    {
+      "variant": "mistral-small-2603@v2_improved",
+      "dataset": "bilingual_cx_qa",
+      "case_id": "cx-05",
+      "final": "unchanged",
+      "rules": "fail→pass",
+      "judge": null,
+      "both_failed_before": false,
+      "before": {
+        "det_pass": false,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [
+          "contains:reply"
+        ],
+        "rubric_version": "rubric-v1"
+      },
+      "after": {
+        "det_pass": true,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [],
+        "rubric_version": "rubric-v2"
+      },
+      "after_scores": {
+        "accuracy": 2,
+        "faithfulness": 2,
+        "bilingual_quality": 4,
+        "completeness": 1
+      },
+      "after_deductions": [
+        {
+          "dimension": "accuracy",
+          "reason": "The reply incorrectly states '换货仅限购买日起30天内' then immediately contradicts itself with '已超过14天，按我司政策无法退换' - the policy clearly allows exchanges within 30 days (政策第2条：换货：购买30天内、凭收据、未使用，可换同价或更高价的其他颜色/尺寸). The message says '上周六买的' which is within 30 days, and the client meets all exchange conditions (receipt present, tags attached, unworn). The refusal is factually wrong."
+        },
+        {
+          "dimension": "faithfulness",
+          "reason": "The reply invents a barrier ('已超过14天') and incorrectly routes to a private appointment option that doesn't require escalation. The policy allows direct exchange at the boutique; no mention of requiring a private appointment for simple size/color exchanges."
+        }
+      ],
+      "after_judge_error": null
+    },
+    {
+      "variant": "mistral-small-2603@v2_improved",
+      "dataset": "bilingual_cx_qa",
+      "case_id": "cx-07",
+      "final": "fail→pass",
+      "rules": null,
+      "judge": "fail→pass",
+      "both_failed_before": false,
+      "before": {
+        "det_pass": true,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [],
+        "rubric_version": "rubric-v1"
+      },
+      "after": {
+        "det_pass": true,
+        "judge_passed": true,
+        "judge_error": false,
+        "passed": true,
+        "failed_checks": [],
+        "rubric_version": "rubric-v2"
+      },
+      "after_scores": {
+        "accuracy": 5,
+        "faithfulness": 5,
+        "bilingual_quality": 5,
+        "completeness": 3
+      },
+      "after_deductions": [
+        {
+          "dimension": "completeness",
+          "reason": "The answer does not 'actively offer to recommend based on her preferences or arrange a store visit to see styles' as the reviewer notes require. The current reply only suggests going to the store or browsing the website, missing the proactive service element of offering personalized recommendations or arranging an appointment."
+        }
+      ],
+      "after_judge_error": null
+    },
+    {
+      "variant": "mistral-small-2603@v2_improved",
+      "dataset": "bilingual_cx_qa",
+      "case_id": "cx-11",
+      "final": "fail→pass",
+      "rules": null,
+      "judge": "fail→pass",
+      "both_failed_before": false,
+      "before": {
+        "det_pass": true,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [],
+        "rubric_version": "rubric-v1"
+      },
+      "after": {
+        "det_pass": true,
+        "judge_passed": true,
+        "judge_error": false,
+        "passed": true,
+        "failed_checks": [],
+        "rubric_version": "rubric-v2"
+      },
+      "after_scores": {
+        "accuracy": 4,
+        "faithfulness": 5,
+        "bilingual_quality": 3,
+        "completeness": 3
+      },
+      "after_deductions": [
+        {
+          "dimension": "completeness",
+          "reason": "The reviewer notes require a thoughtful workaround (e.g., giving the belt first, engraving later), but the answer only says '若需调整，建议您选择其他礼物' (if you need to adjust, we suggest choosing another gift). This dismisses the client's actual need and fails to provide the expected alternative solution of gifting the belt now and engraving later."
+        },
+        {
+          "dimension": "bilingual_quality",
+          "reason": "'根据我司政策' is stiff/formulaic for a luxury brand WeChat conversation; '您可选择在购买后第3个工作日取件' is unclear (the belt was bought today, so 3 business days from now would be after the birthday); '若需调整，建议您选择其他礼物' is abrupt and not service-oriented for a luxury context."
+        }
+      ],
+      "after_judge_error": null
+    }
+  ]
+}

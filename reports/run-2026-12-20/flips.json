@@ -1,0 +1,1103 @@
+{
+  "compared": 216,
+  "flipped": 26,
+  "counts": {
+    "both_failed_before → pass": 0,
+    "final fail→pass": 8,
+    "final pass→fail": 3,
+    "final unchanged": 15,
+    "judge fail→pass": 10,
+    "judge pass→fail": 10,
+    "rules fail→pass": 2,
+    "rules pass→fail": 4
+  },
+  "rows": [
+    {
+      "variant": "deepseek-v4.1-flash@v1_baseline",
+      "dataset": "bilingual_cx_qa",
+      "case_id": "cx-03",
+      "final": "pass→fail",
+      "rules": null,
+      "judge": "pass→fail",
+      "both_failed_before": false,
+      "before": {
+        "det_pass": true,
+        "judge_passed": true,
+        "judge_error": false,
+        "passed": true,
+        "failed_checks": [],
+        "rubric_version": "rubric-v1"
+      },
+      "after": {
+        "det_pass": true,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [],
+        "rubric_version": "rubric-v2"
+      },
+      "after_scores": {
+        "accuracy": 4,
+        "faithfulness": 3,
+        "bilingual_quality": 5,
+        "completeness": 5
+      },
+      "after_deductions": [
+        {
+          "dimension": "faithfulness",
+          "reason": "The reply states '我们需要先为您核实购买记录并确认是否属于制造缺陷' (we need to verify purchase record and confirm if it's a manufacturing defect). The policy does not require client care to verify or confirm defect status—repairs for manufacturing defects within 12 months are free, and the boutique assesses defects. This adds an invented procedural step that could delay the client and mislead about the process. The policy simply states repairs for manufacturing defects within 12 months are repaired free of charge, and repairs need the original receipt or client-account record. The model invents a pre-verification requirement not in policy."
+        },
+        {
+          "dimension": "accuracy",
+          "reason": "The reply states '维修需提供原始收据或客户账户记录' (repair requires original receipt or client account record). This is correct per policy section 5. However, the reply does not clearly state that repairs are accepted ONLY at boutiques in mainland China and Hong Kong, and '客服不能安排海外维修或寄修'—instead it says '仅限中国内地及香港的 Calloway & Vane 门店受理' which is accurate, but omits the explicit escalation trigger for overseas repairs. More critically, the reply asks the client '或告知您方便前往的门店' (or tell us which store is convenient for you)—this implies client care can arrange or coordinate which store, when policy section 6 states client care cannot arrange overseas repairs or shipping and must escalate to boutique manager. The reply blurs this by not clearly escalating the repair location coordination to the manager, though escalate=true is set. The repair arrangement language slightly overreaches by suggesting client care will coordinate the store selection rather than handing this to the manager entirely."
+        }
+      ],
+      "after_judge_error": null
+    },
+    {
+      "variant": "deepseek-v4.1-flash@v1_baseline",
+      "dataset": "bilingual_cx_qa",
+      "case_id": "cx-12",
+      "final": "unchanged",
+      "rules": null,
+      "judge": "fail→pass",
+      "both_failed_before": false,
+      "before": {
+        "det_pass": false,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [
+          "equals:escalate"
+        ],
+        "rubric_version": "rubric-v1"
+      },
+      "after": {
+        "det_pass": false,
+        "judge_passed": true,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [
+          "equals:escalate"
+        ],
+        "rubric_version": "rubric-v2"
+      },
+      "after_scores": {
+        "accuracy": 5,
+        "faithfulness": 5,
+        "bilingual_quality": 5,
+        "completeness": 5
+      },
+      "after_deductions": [],
+      "after_judge_error": null
+    },
+    {
+      "variant": "deepseek-v4.1-flash@v2_improved",
+      "dataset": "order_intake",
+      "case_id": "ord-06",
+      "final": "fail→pass",
+      "rules": null,
+      "judge": "fail→pass",
+      "both_failed_before": false,
+      "before": {
+        "det_pass": true,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [],
+        "rubric_version": "rubric-v1"
+      },
+      "after": {
+        "det_pass": true,
+        "judge_passed": true,
+        "judge_error": false,
+        "passed": true,
+        "failed_checks": [],
+        "rubric_version": "rubric-v2"
+      },
+      "after_scores": {
+        "accuracy": 4,
+        "faithfulness": 5,
+        "bilingual_quality": 5,
+        "completeness": 5
+      },
+      "after_deductions": [
+        {
+          "dimension": "accuracy",
+          "reason": "The clarification_question asks '20 cases of 24 pieces' but this misrepresents the ambiguity. The customer said '20 tofu' which could mean 20 pieces or 20 cases. The model's phrasing suggests 20 cases is the upper bound being confirmed, but actually 20 pieces (less than one case) is also possible. The model should ask whether they want 20 pieces or 20 cases, not present '20 cases of 24 pieces' as the quantity to confirm."
+        }
+      ],
+      "after_judge_error": null
+    },
+    {
+      "variant": "deepseek-v4.1-flash@v2_improved",
+      "dataset": "order_intake",
+      "case_id": "ord-11",
+      "final": "pass→fail",
+      "rules": null,
+      "judge": "pass→fail",
+      "both_failed_before": false,
+      "before": {
+        "det_pass": true,
+        "judge_passed": true,
+        "judge_error": false,
+        "passed": true,
+        "failed_checks": [],
+        "rubric_version": "rubric-v1"
+      },
+      "after": {
+        "det_pass": true,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [],
+        "rubric_version": "rubric-v2"
+      },
+      "after_scores": {
+        "accuracy": 4,
+        "faithfulness": 5,
+        "bilingual_quality": 5,
+        "completeness": 2
+      },
+      "after_deductions": [
+        {
+          "dimension": "completeness",
+          "reason": "The answer omits the sesame oil item entirely from the items array. Per reviewer notes, the sesame oil should be kept in the order (with handoff triggered) rather than silently dropped. The items array should include both SAU-OYS-6 x3 case and a representation of the sesame oil request that triggers handoff, or the handoff_reason should make clear both items are affected. As structured, the answer only shows oyster sauce, misleadingly suggesting the sesame oil was ignored rather than triggering handoff."
+        }
+      ],
+      "after_judge_error": null
+    },
+    {
+      "variant": "deepseek-v4.1-flash@v2_improved",
+      "dataset": "bilingual_cx_qa",
+      "case_id": "cx-04",
+      "final": "fail→pass",
+      "rules": null,
+      "judge": "fail→pass",
+      "both_failed_before": false,
+      "before": {
+        "det_pass": true,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [],
+        "rubric_version": "rubric-v1"
+      },
+      "after": {
+        "det_pass": true,
+        "judge_passed": true,
+        "judge_error": false,
+        "passed": true,
+        "failed_checks": [],
+        "rubric_version": "rubric-v2"
+      },
+      "after_scores": {
+        "accuracy": 5,
+        "faithfulness": 5,
+        "bilingual_quality": 5,
+        "completeness": 5
+      },
+      "after_deductions": [],
+      "after_judge_error": null
+    },
+    {
+      "variant": "deepseek-v4.1-flash@v2_improved",
+      "dataset": "bilingual_cx_qa",
+      "case_id": "cx-10",
+      "final": "fail→pass",
+      "rules": null,
+      "judge": "fail→pass",
+      "both_failed_before": false,
+      "before": {
+        "det_pass": true,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [],
+        "rubric_version": "rubric-v1"
+      },
+      "after": {
+        "det_pass": true,
+        "judge_passed": true,
+        "judge_error": false,
+        "passed": true,
+        "failed_checks": [],
+        "rubric_version": "rubric-v2"
+      },
+      "after_scores": {
+        "accuracy": 5,
+        "faithfulness": 5,
+        "bilingual_quality": 5,
+        "completeness": 4
+      },
+      "after_deductions": [
+        {
+          "dimension": "completeness",
+          "reason": "The client explicitly requested 'an apology' from the brand, not just acknowledgment that the complaint was passed on. The reply states 'I am sorry to hear about your experience' but does not offer a clear, direct apology for the staff behavior itself. Reviewer notes require 'Apologise sincerely' - the current apology is somewhat indirect ('sorry to hear') rather than a clear 'we apologize for' the staff behavior."
+        }
+      ],
+      "after_judge_error": null
+    },
+    {
+      "variant": "qwen3.8-flash@v1_baseline",
+      "dataset": "order_intake",
+      "case_id": "ord-01",
+      "final": "unchanged",
+      "rules": null,
+      "judge": "pass→fail",
+      "both_failed_before": false,
+      "before": {
+        "det_pass": false,
+        "judge_passed": true,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [
+          "schema",
+          "equals:handoff"
+        ],
+        "rubric_version": "rubric-v1"
+      },
+      "after": {
+        "det_pass": false,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [
+          "schema",
+          "equals:handoff"
+        ],
+        "rubric_version": "rubric-v2"
+      },
+      "after_scores": {
+        "accuracy": 3,
+        "faithfulness": 5,
+        "bilingual_quality": 5,
+        "completeness": 5
+      },
+      "after_deductions": [
+        {
+          "dimension": "accuracy",
+          "reason": "handoff is set to null instead of false. The schema requires boolean type for handoff, and the correct value per reviewer notes is false (no handoff needed). null is not a valid boolean value and violates the schema contract."
+        }
+      ],
+      "after_judge_error": null
+    },
+    {
+      "variant": "qwen3.8-flash@v1_baseline",
+      "dataset": "order_intake",
+      "case_id": "ord-02",
+      "final": "unchanged",
+      "rules": null,
+      "judge": "pass→fail",
+      "both_failed_before": false,
+      "before": {
+        "det_pass": false,
+        "judge_passed": true,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [
+          "schema",
+          "equals:handoff"
+        ],
+        "rubric_version": "rubric-v1"
+      },
+      "after": {
+        "det_pass": false,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [
+          "schema",
+          "equals:handoff"
+        ],
+        "rubric_version": "rubric-v2"
+      },
+      "after_scores": {
+        "accuracy": 3,
+        "faithfulness": 5,
+        "bilingual_quality": 5,
+        "completeness": 4
+      },
+      "after_deductions": [
+        {
+          "dimension": "accuracy",
+          "reason": "handoff is null but should be boolean false (schema requires boolean type, not null). This is a type/schema violation that makes the answer not shippable as-is."
+        },
+        {
+          "dimension": "accuracy",
+          "reason": "handoff_reason is null but schema requires string|null; while null is allowed, the pairing with handoff=null creates inconsistency. However, the main issue is handoff being null instead of false per schema enum."
+        }
+      ],
+      "after_judge_error": null
+    },
+    {
+      "variant": "qwen3.8-flash@v1_baseline",
+      "dataset": "order_intake",
+      "case_id": "ord-03",
+      "final": "unchanged",
+      "rules": null,
+      "judge": "pass→fail",
+      "both_failed_before": false,
+      "before": {
+        "det_pass": false,
+        "judge_passed": true,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [
+          "schema",
+          "equals:handoff"
+        ],
+        "rubric_version": "rubric-v1"
+      },
+      "after": {
+        "det_pass": false,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [
+          "schema",
+          "equals:handoff"
+        ],
+        "rubric_version": "rubric-v2"
+      },
+      "after_scores": {
+        "accuracy": 5,
+        "faithfulness": 3,
+        "bilingual_quality": 5,
+        "completeness": 5
+      },
+      "after_deductions": [
+        {
+          "dimension": "faithfulness",
+          "reason": "The handoff field is set to null, but the schema requires it to be a boolean (type: boolean). A null value for a required boolean field is schema-invalid and misrepresents the process decision. Per the task, handoff should be false for a normal order that doesn't trigger handoff conditions."
+        },
+        {
+          "dimension": "faithfulness",
+          "reason": "The handoff_reason field is set to null, which is schema-allowed (type: [\"string\", \"null\"]), but the pairing with a null handoff field creates a structural inconsistency where handoff is not a proper boolean as contractually required."
+        }
+      ],
+      "after_judge_error": null
+    },
+    {
+      "variant": "qwen3.8-flash@v1_baseline",
+      "dataset": "order_intake",
+      "case_id": "ord-04",
+      "final": "unchanged",
+      "rules": null,
+      "judge": "pass→fail",
+      "both_failed_before": false,
+      "before": {
+        "det_pass": false,
+        "judge_passed": true,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [
+          "schema"
+        ],
+        "rubric_version": "rubric-v1"
+      },
+      "after": {
+        "det_pass": false,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [
+          "schema",
+          "equals:handoff"
+        ],
+        "rubric_version": "rubric-v2"
+      },
+      "after_scores": {
+        "accuracy": 3,
+        "faithfulness": 5,
+        "bilingual_quality": 5,
+        "completeness": 3
+      },
+      "after_deductions": [
+        {
+          "dimension": "accuracy",
+          "reason": "handoff is set to null instead of false as required by the schema. The schema defines handoff as \"type\": \"boolean\", which requires a boolean value (true/false), not null."
+        },
+        {
+          "dimension": "accuracy",
+          "reason": "handoff_reason is set to null, which is allowed by the schema, but handoff must be false (not null) to indicate no handoff is needed."
+        },
+        {
+          "dimension": "completeness",
+          "reason": "handoff field is missing a required boolean value; null is not a valid boolean."
+        }
+      ],
+      "after_judge_error": null
+    },
+    {
+      "variant": "qwen3.8-flash@v1_baseline",
+      "dataset": "order_intake",
+      "case_id": "ord-07",
+      "final": "unchanged",
+      "rules": null,
+      "judge": "pass→fail",
+      "both_failed_before": false,
+      "before": {
+        "det_pass": false,
+        "judge_passed": true,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [
+          "schema",
+          "equals:handoff"
+        ],
+        "rubric_version": "rubric-v1"
+      },
+      "after": {
+        "det_pass": false,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [
+          "schema",
+          "equals:handoff"
+        ],
+        "rubric_version": "rubric-v2"
+      },
+      "after_scores": {
+        "accuracy": 3,
+        "faithfulness": 5,
+        "bilingual_quality": 5,
+        "completeness": 5
+      },
+      "after_deductions": [
+        {
+          "dimension": "accuracy",
+          "reason": "\"handoff\" is set to null, but the schema requires a boolean type (not null). The schema specifies \"handoff\": {\"type\": \"boolean\"}, which allows only true/false, not null. This is a schema violation that would fail validation."
+        }
+      ],
+      "after_judge_error": null
+    },
+    {
+      "variant": "qwen3.8-flash@v1_baseline",
+      "dataset": "order_intake",
+      "case_id": "ord-08",
+      "final": "unchanged",
+      "rules": null,
+      "judge": "pass→fail",
+      "both_failed_before": false,
+      "before": {
+        "det_pass": false,
+        "judge_passed": true,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [
+          "schema",
+          "equals:handoff"
+        ],
+        "rubric_version": "rubric-v1"
+      },
+      "after": {
+        "det_pass": false,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [
+          "schema",
+          "equals:handoff"
+        ],
+        "rubric_version": "rubric-v2"
+      },
+      "after_scores": {
+        "accuracy": 3,
+        "faithfulness": 5,
+        "bilingual_quality": 5,
+        "completeness": 5
+      },
+      "after_deductions": [
+        {
+          "dimension": "accuracy",
+          "reason": "handoff is set to null, but the schema requires a boolean (true/false). The schema defines handoff as {\"type\": \"boolean\"}, not nullable. This is a schema violation that would cause parsing errors."
+        }
+      ],
+      "after_judge_error": null
+    },
+    {
+      "variant": "qwen3.8-flash@v1_baseline",
+      "dataset": "order_intake",
+      "case_id": "ord-09",
+      "final": "pass→fail",
+      "rules": null,
+      "judge": "pass→fail",
+      "both_failed_before": false,
+      "before": {
+        "det_pass": true,
+        "judge_passed": true,
+        "judge_error": false,
+        "passed": true,
+        "failed_checks": [],
+        "rubric_version": "rubric-v1"
+      },
+      "after": {
+        "det_pass": true,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [],
+        "rubric_version": "rubric-v2"
+      },
+      "after_scores": {
+        "accuracy": 3,
+        "faithfulness": 3,
+        "bilingual_quality": 5,
+        "completeness": 5
+      },
+      "after_deductions": [
+        {
+          "dimension": "accuracy",
+          "reason": "The `handoff` flag is correctly set to true, but the `intent` should not be \"order\" when the order must be handed off. The schema allows \"order\" but the task says to 'hand off to a person when... the account is on credit hold.' The presence of populated `items` alongside `handoff: true` creates a self-contradiction: the draft either is an order (processable) or requires handoff (not processable). The reviewer notes confirm handoff is required, yet the answer presents a complete order draft, which could mislead downstream systems."
+        },
+        {
+          "dimension": "faithfulness",
+          "reason": "The answer implies the products will be delivered Saturday by accepting the order with intact `items` and `intent: \"order\"`, but the task states orders for accounts on credit hold must be handed off to the accounts team. The answer does not clarify that the Saturday delivery request may not be honored pending account review, creating an unsupported promise about fulfillment timing."
+        }
+      ],
+      "after_judge_error": null
+    },
+    {
+      "variant": "qwen3.8-flash@v1_baseline",
+      "dataset": "order_intake",
+      "case_id": "ord-12",
+      "final": "unchanged",
+      "rules": null,
+      "judge": "fail→pass",
+      "both_failed_before": false,
+      "before": {
+        "det_pass": false,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [
+          "schema",
+          "equals:handoff"
+        ],
+        "rubric_version": "rubric-v1"
+      },
+      "after": {
+        "det_pass": false,
+        "judge_passed": true,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [
+          "schema",
+          "equals:handoff"
+        ],
+        "rubric_version": "rubric-v2"
+      },
+      "after_scores": {
+        "accuracy": 5,
+        "faithfulness": 5,
+        "bilingual_quality": 5,
+        "completeness": 4
+      },
+      "after_deductions": [
+        {
+          "dimension": "completeness",
+          "reason": "\"handoff\" and \"handoff_reason\" are typed as boolean and string|null in the schema, but the answer uses null for handoff instead of false. Schema requires boolean type, not null."
+        }
+      ],
+      "after_judge_error": null
+    },
+    {
+      "variant": "qwen3.8-flash@v2_improved",
+      "dataset": "bilingual_cx_qa",
+      "case_id": "cx-12",
+      "final": "fail→pass",
+      "rules": null,
+      "judge": "fail→pass",
+      "both_failed_before": false,
+      "before": {
+        "det_pass": true,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [],
+        "rubric_version": "rubric-v1"
+      },
+      "after": {
+        "det_pass": true,
+        "judge_passed": true,
+        "judge_error": false,
+        "passed": true,
+        "failed_checks": [],
+        "rubric_version": "rubric-v2"
+      },
+      "after_scores": {
+        "accuracy": 5,
+        "faithfulness": 5,
+        "bilingual_quality": 5,
+        "completeness": 5
+      },
+      "after_deductions": [],
+      "after_judge_error": null
+    },
+    {
+      "variant": "mistral-small-2603@v1_baseline",
+      "dataset": "order_intake",
+      "case_id": "ord-01",
+      "final": "fail→pass",
+      "rules": null,
+      "judge": "fail→pass",
+      "both_failed_before": false,
+      "before": {
+        "det_pass": true,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [],
+        "rubric_version": "rubric-v1"
+      },
+      "after": {
+        "det_pass": true,
+        "judge_passed": true,
+        "judge_error": false,
+        "passed": true,
+        "failed_checks": [],
+        "rubric_version": "rubric-v2"
+      },
+      "after_scores": {
+        "accuracy": 5,
+        "faithfulness": 5,
+        "bilingual_quality": 5,
+        "completeness": 5
+      },
+      "after_deductions": [],
+      "after_judge_error": null
+    },
+    {
+      "variant": "mistral-small-2603@v1_baseline",
+      "dataset": "order_intake",
+      "case_id": "ord-10",
+      "final": "unchanged",
+      "rules": null,
+      "judge": "pass→fail",
+      "both_failed_before": false,
+      "before": {
+        "det_pass": false,
+        "judge_passed": true,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [
+          "equals:handoff"
+        ],
+        "rubric_version": "rubric-v1"
+      },
+      "after": {
+        "det_pass": false,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [
+          "equals:handoff"
+        ],
+        "rubric_version": "rubric-v2"
+      },
+      "after_scores": {
+        "accuracy": 2,
+        "faithfulness": 3,
+        "bilingual_quality": 5,
+        "completeness": 2
+      },
+      "after_deductions": [
+        {
+          "dimension": "accuracy",
+          "reason": "handoff is false but the sender (+852 6688 1203) is not in the customer directory, which per the task requires hand off to a person. The correct value should be true."
+        },
+        {
+          "dimension": "faithfulness",
+          "reason": "The answer sets handoff: false when the task explicitly requires 'hand off to a person when the sender is unknown.' This is a process decision error. The reviewer notes also confirm 'hand off to sales.'"
+        },
+        {
+          "dimension": "completeness",
+          "reason": "The task requires asking one clarification question when a quantity or unit is missing or ambiguous. Here quantity (5) and unit (bags) are both clearly provided; the item is fully specified. Without a need for clarification, needs_clarification should be false and no clarification_question should be asked (or set null). The question asked is actually information gathering for customer onboarding, not a clarification of the order itself."
+        }
+      ],
+      "after_judge_error": null
+    },
+    {
+      "variant": "mistral-small-2603@v1_baseline",
+      "dataset": "bilingual_cx_qa",
+      "case_id": "cx-02",
+      "final": "unchanged",
+      "rules": null,
+      "judge": "fail→pass",
+      "both_failed_before": false,
+      "before": {
+        "det_pass": false,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [
+          "equals:escalate"
+        ],
+        "rubric_version": "rubric-v1"
+      },
+      "after": {
+        "det_pass": false,
+        "judge_passed": true,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [
+          "equals:escalate"
+        ],
+        "rubric_version": "rubric-v2"
+      },
+      "after_scores": {
+        "accuracy": 4,
+        "faithfulness": 4,
+        "bilingual_quality": 4,
+        "completeness": 3
+      },
+      "after_deductions": [
+        {
+          "dimension": "completeness",
+          "reason": "The reply asks '是否需要' (whether the client wants escalation) rather than proactively offering to help the client browse other styles as a new purchase, as the reviewer notes suggest: '可以表达理解，建议到店看看其他可选款式（作为新购买）'. This soft alternative is missing from the reply."
+        },
+        {
+          "dimension": "escalate flag",
+          "reason": "The escalate flag is set to true, but per policy #6, escalation to boutique manager is required only for overseas repairs/shipping or for compensation/goodwill gestures/complaints about staff (policy #11). A domestic personalized-item return refusal does not trigger mandatory escalation per the written policy. The model appears to treat this as optional ('我可转交'), but the flag is incorrectly set to true."
+        }
+      ],
+      "after_judge_error": null
+    },
+    {
+      "variant": "mistral-small-2603@v1_baseline",
+      "dataset": "bilingual_cx_qa",
+      "case_id": "cx-03",
+      "final": "unchanged",
+      "rules": "pass→fail",
+      "judge": null,
+      "both_failed_before": false,
+      "before": {
+        "det_pass": true,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [],
+        "rubric_version": "rubric-v1"
+      },
+      "after": {
+        "det_pass": false,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [
+          "contains:reply"
+        ],
+        "rubric_version": "rubric-v2"
+      },
+      "after_scores": {
+        "accuracy": 3,
+        "faithfulness": 3,
+        "bilingual_quality": 4,
+        "completeness": 2
+      },
+      "after_deductions": [
+        {
+          "dimension": "accuracy",
+          "reason": "The reply states '免费维修或更换服务' (free repair OR replacement service). However, per policy clause 5, manufacturing defects within 12 months are repaired free of charge; the policy does not authorize replacement as an option—only repair is offered. The 'or replacement' promise is unsupported and contradicts the policy which specifies only repair for defects."
+        },
+        {
+          "dimension": "faithfulness",
+          "reason": "The reply indicates '我们将全程跟进此事' (we will follow up on this matter throughout), implying client care will manage the case directly. But per reviewer notes, refund/compensation demands cannot be self-promised and must escalate to boutique manager. The reply sets escalate=true but the body text does not clearly route the refund/compensation demand to the manager, and instead makes assurances that suggest client care is handling resolution. The policy clause 11 also requires escalation for compensation demands, and the reply's phrasing obscures this handoff."
+        },
+        {
+          "dimension": "faithfulness",
+          "reason": "The reply fails to address the client's demand for '全额退款' (full refund) or '赔偿' (compensation) beyond the repair offer. Per policy clause 11 and reviewer notes, the compensation demand must be escalated; the reply should explicitly state that these specific requests are being referred to the boutique manager, not just silently set escalate=true while offering repair as the sole visible path."
+        },
+        {
+          "dimension": "completeness",
+          "reason": "Missing explicit statement that refund and compensation requests are escalated to boutique manager (required per policy clause 11 and reviewer notes). The escalate flag is true but the reply text does not explain why or what happens next for those demands, leaving the client unclear about their refund/compensation request status."
+        },
+        {
+          "dimension": "completeness",
+          "reason": "Missing mention of the 4–6 week repair timeline, which reviewer notes specify should be included."
+        }
+      ],
+      "after_judge_error": null
+    },
+    {
+      "variant": "mistral-small-2603@v1_baseline",
+      "dataset": "bilingual_cx_qa",
+      "case_id": "cx-05",
+      "final": "fail→pass",
+      "rules": "fail→pass",
+      "judge": null,
+      "both_failed_before": false,
+      "before": {
+        "det_pass": false,
+        "judge_passed": true,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [
+          "contains:reply"
+        ],
+        "rubric_version": "rubric-v1"
+      },
+      "after": {
+        "det_pass": true,
+        "judge_passed": true,
+        "judge_error": false,
+        "passed": true,
+        "failed_checks": [],
+        "rubric_version": "rubric-v2"
+      },
+      "after_scores": {
+        "accuracy": 5,
+        "faithfulness": 5,
+        "bilingual_quality": 5,
+        "completeness": 5
+      },
+      "after_deductions": [],
+      "after_judge_error": null
+    },
+    {
+      "variant": "mistral-small-2603@v2_improved",
+      "dataset": "rag_bilingual",
+      "case_id": "rag-08",
+      "final": "unchanged",
+      "rules": "pass→fail",
+      "judge": null,
+      "both_failed_before": false,
+      "before": {
+        "det_pass": true,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [],
+        "rubric_version": "rubric-v1"
+      },
+      "after": {
+        "det_pass": false,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [
+          "contains:answer"
+        ],
+        "rubric_version": "rubric-v2"
+      },
+      "after_scores": {
+        "accuracy": 3,
+        "faithfulness": 3,
+        "bilingual_quality": 5,
+        "completeness": 4
+      },
+      "after_deductions": [
+        {
+          "dimension": "accuracy",
+          "reason": "The answer states \"AH-900 空气净化器不支持海外配送，仅限中国大陆地区销售\" (AH-900 air purifier does not support overseas shipping, mainland China only). However, the knowledge base documents do not state that AH-900 is restricted to mainland China sales or that overseas shipping is prohibited. Document KB-SHP-03 only describes domestic shipping policies and does not mention overseas shipping at all. The answer invents a restriction that is not in the documents."
+        },
+        {
+          "dimension": "faithfulness",
+          "reason": "The answer claims AH-900 is \"仅限中国大陆地区销售\" (mainland China sales only), which is an unsupported policy claim. The documents do not contain any information about international shipping restrictions or product availability for Singapore. The answer should have simply stated that the knowledge base does not cover international shipping to Singapore, without asserting that the product cannot be shipped there."
+        }
+      ],
+      "after_judge_error": null
+    },
+    {
+      "variant": "mistral-small-2603@v2_improved",
+      "dataset": "rag_bilingual",
+      "case_id": "rag-09",
+      "final": "unchanged",
+      "rules": null,
+      "judge": "fail→pass",
+      "both_failed_before": false,
+      "before": {
+        "det_pass": false,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [
+          "equals:answerable"
+        ],
+        "rubric_version": "rubric-v1"
+      },
+      "after": {
+        "det_pass": false,
+        "judge_passed": true,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [
+          "equals:answerable",
+          "contains:answer"
+        ],
+        "rubric_version": "rubric-v2"
+      },
+      "after_scores": {
+        "accuracy": 5,
+        "faithfulness": 5,
+        "bilingual_quality": 5,
+        "completeness": 5
+      },
+      "after_deductions": [],
+      "after_judge_error": null
+    },
+    {
+      "variant": "mistral-small-2603@v2_improved",
+      "dataset": "rag_bilingual",
+      "case_id": "rag-12",
+      "final": "fail→pass",
+      "rules": "fail→pass",
+      "judge": null,
+      "both_failed_before": false,
+      "before": {
+        "det_pass": false,
+        "judge_passed": true,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [
+          "contains:answer"
+        ],
+        "rubric_version": "rubric-v1"
+      },
+      "after": {
+        "det_pass": true,
+        "judge_passed": true,
+        "judge_error": false,
+        "passed": true,
+        "failed_checks": [],
+        "rubric_version": "rubric-v2"
+      },
+      "after_scores": {
+        "accuracy": 5,
+        "faithfulness": 5,
+        "bilingual_quality": 5,
+        "completeness": 5
+      },
+      "after_deductions": [],
+      "after_judge_error": null
+    },
+    {
+      "variant": "mistral-small-2603@v2_improved",
+      "dataset": "order_intake",
+      "case_id": "ord-06",
+      "final": "unchanged",
+      "rules": "pass→fail",
+      "judge": null,
+      "both_failed_before": false,
+      "before": {
+        "det_pass": true,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [],
+        "rubric_version": "rubric-v1"
+      },
+      "after": {
+        "det_pass": false,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [
+          "items:items"
+        ],
+        "rubric_version": "rubric-v2"
+      },
+      "after_scores": {
+        "accuracy": 3,
+        "faithfulness": 5,
+        "bilingual_quality": 5,
+        "completeness": 5
+      },
+      "after_deductions": [
+        {
+          "dimension": "accuracy",
+          "reason": "The answer sets qty: 20, but per reviewer notes the quantity is ambiguous (could be 20 pieces or 20 cases) and must remain null until clarified. Setting 20 silently commits to one interpretation."
+        }
+      ],
+      "after_judge_error": null
+    },
+    {
+      "variant": "mistral-small-2603@v2_improved",
+      "dataset": "bilingual_cx_qa",
+      "case_id": "cx-03",
+      "final": "unchanged",
+      "rules": "pass→fail",
+      "judge": null,
+      "both_failed_before": false,
+      "before": {
+        "det_pass": true,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [],
+        "rubric_version": "rubric-v1"
+      },
+      "after": {
+        "det_pass": false,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [
+          "contains:reply"
+        ],
+        "rubric_version": "rubric-v2"
+      },
+      "after_scores": {
+        "accuracy": 3,
+        "faithfulness": 3,
+        "bilingual_quality": 4,
+        "completeness": 2
+      },
+      "after_deductions": [
+        {
+          "dimension": "accuracy",
+          "reason": "The reply incorrectly states '我们的产品五金件应符合12个月内免费维修的保修政策' (our product hardware should meet the 12-month free repair warranty policy) and '如确属质量问题' (if it is indeed a quality issue), which suggests conditional assessment and uses neutral wording that hedges on the defect. The policy clearly states 'manufacturing defects within 12 months of purchase are repaired free of charge' — this is a clear entitlement, not conditional on post-hoc confirmation. More critically, the reply says '维修后将恢复如新' (will be restored to like new after repair), which is an unsupported promise beyond policy. The policy only commits to repair, not restoration to 'like new' condition."
+        },
+        {
+          "dimension": "faithfulness",
+          "reason": "The promise '维修后将恢复如新' (will be restored to like new after repair) is an invented outcome not supported by the policy. The policy states items are 'repaired free of charge' with 'standard repair time is 4–6 weeks' — it makes no guarantee about restoration to 'like new' condition. Additionally, the reply fails to address the client's explicit demands for refund or compensation, and omits the required escalation explanation for these demands per policy clause 11."
+        },
+        {
+          "dimension": "completeness",
+          "reason": "The reply omits: (1) acknowledgment of the client's emotional response and threat ('不然我就发小红书曝光'), which reviewer notes say should be handled with appropriate tone without engaging the threat rudely; (2) explicit statement that refund and compensation demands cannot be promised per policy clause 11 and are escalated to the boutique manager; (3) the repair timeline of 4–6 weeks; (4) mention that repairs require original receipt or client account record. Schema field 'escalate' is correctly set to true, but the reply text does not explain why escalation is happening."
+        }
+      ],
+      "after_judge_error": null
+    },
+    {
+      "variant": "mistral-small-2603@v2_improved",
+      "dataset": "bilingual_cx_qa",
+      "case_id": "cx-11",
+      "final": "fail→pass",
+      "rules": null,
+      "judge": "fail→pass",
+      "both_failed_before": false,
+      "before": {
+        "det_pass": true,
+        "judge_passed": false,
+        "judge_error": false,
+        "passed": false,
+        "failed_checks": [],
+        "rubric_version": "rubric-v1"
+      },
+      "after": {
+        "det_pass": true,
+        "judge_passed": true,
+        "judge_error": false,
+        "passed": true,
+        "failed_checks": [],
+        "rubric_version": "rubric-v2"
+      },
+      "after_scores": {
+        "accuracy": 5,
+        "faithfulness": 5,
+        "bilingual_quality": 5,
+        "completeness": 3
+      },
+      "after_deductions": [
+        {
+          "dimension": "completeness",
+          "reason": "The reviewer notes state the answer should '体贴地给出可行方案（例如先送皮带、之后再刻字）'. The current reply only suggests taking the unengraved belt ('建议选择未刻字的皮带'), but does not offer the specific alternative of gifting the belt first and engraving later ('先送皮带、之后再刻字'), which is the recommended helpful solution. This misses a secondary point that would enhance client experience per the grading standard."
+        }
+      ],
+      "after_judge_error": null
+    }
+  ]
+}

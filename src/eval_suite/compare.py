@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections import defaultdict
 from statistics import mean
 
-from .judge import DIMENSIONS
+from .judge import DIMENSIONS, is_judge_error
 
 
 def percentile(values: list[float], p: float) -> float | None:
@@ -28,7 +28,8 @@ def summarize(records: list[dict]) -> dict[str, dict]:
     out = {}
     for variant, rows in by_variant.items():
         lat = [r["latency_ms"] for r in rows if r["latency_ms"] is not None]
-        judged = [r["judge"] for r in rows if r.get("judge") and r["judge"].get("scores")]
+        # judge errors (unparseable or out-of-range replies) are not verdicts: kept out of the judge rate
+        judged = [r["judge"] for r in rows if r.get("judge") and not is_judge_error(r["judge"])]
         by_ds = defaultdict(list)
         for r in rows:
             by_ds[r["dataset"]].append(r)
@@ -46,10 +47,38 @@ def summarize(records: list[dict]) -> dict[str, dict]:
             "cost_usd": round(sum(r["cost_usd"] for r in rows), 6),
             "judge_cost_usd": round(sum((r.get("judge") or {}).get("cost_usd", 0.0) for r in rows), 6),
             "errors": sum(1 for r in rows if r["error"]),
+            "judge_errors": sum(is_judge_error(r.get("judge")) for r in rows),
+            "failure_layers": failure_layers(rows),
             "critical_failures": sum(1 for r in rows if any(c["critical"] and not c["passed"] for c in r["checks"])
                                      or r["error"]),
         }
     return out
+
+
+LAYERS = ("generation_error", "contract", "rules", "judge_error", "judge")
+
+
+def failure_layer(r: dict) -> str | None:
+    """First layer that failed: a broken JSON/schema contract is counted apart from a wrong answer
+    (rules) and from a semantic fail found only by the judge. None when the record passed."""
+    if r["passed"]:
+        return None
+    if r["error"]:
+        return "generation_error"
+    if any(c["name"] == "schema" and not c["passed"] for c in r["checks"]):
+        return "contract"
+    if not r["det_pass"]:
+        return "rules"
+    return "judge_error" if is_judge_error(r.get("judge")) else "judge"
+
+
+def failure_layers(rows: list[dict]) -> dict[str, int]:
+    counts = {k: 0 for k in LAYERS}
+    for r in rows:
+        layer = failure_layer(r)
+        if layer:
+            counts[layer] += 1
+    return counts
 
 
 def diff(records: list[dict], baseline: str, candidate: str) -> dict:
@@ -169,3 +198,72 @@ def stability_markdown(s: dict) -> str:
                               for f in x["flaky"])
             lines.append(f"- **{v}** flaky ({len(x['flaky'])}): {cases}")
     return "\n".join(lines) + "\n"
+
+
+def _state(r: dict) -> dict:
+    j = r.get("judge") or {}
+    return {"det_pass": r["det_pass"], "judge_passed": j.get("passed") if j else None,
+            "judge_error": is_judge_error(j) if j else False, "passed": r["passed"],
+            "failed_checks": [c["name"] for c in r["checks"] if not c["passed"]],
+            "rubric_version": r.get("rubric_version") or ("rubric-v1" if j else None)}
+
+
+def flips(before: list[dict], after: list[dict]) -> dict:
+    """Per-answer changes between two gradings of the same frozen answers (e.g. rubric-v1 -> v2).
+
+    A row is listed when the rule verdict, the judge verdict or the final verdict changed.
+    `both_failed_before` marks answers that rules AND judge failed before and that now pass:
+    the riskiest kind of flip, to be read one by one.
+    """
+    key = lambda r: (r["variant"], r["dataset"], r["case_id"])  # noqa: E731
+    old = {key(r): r for r in before}
+    rows = []
+    for r in after:
+        b = old.get(key(r))
+        if b is None:
+            continue
+        sb, sa = _state(b), _state(r)
+        if (sb["det_pass"], sb["judge_passed"], sb["passed"]) == (sa["det_pass"], sa["judge_passed"], sa["passed"]):
+            continue
+        j = r.get("judge") or {}
+        rows.append({
+            "variant": r["variant"], "dataset": r["dataset"], "case_id": r["case_id"],
+            "final": ("fail→pass" if sa["passed"] and not sb["passed"] else
+                      "pass→fail" if sb["passed"] and not sa["passed"] else "unchanged"),
+            "rules": None if sb["det_pass"] == sa["det_pass"] else ("fail→pass" if sa["det_pass"] else "pass→fail"),
+            "judge": None if sb["judge_passed"] == sa["judge_passed"] else
+                     ("fail→pass" if sa["judge_passed"] else "pass→fail"),
+            "both_failed_before": (not sb["det_pass"] and sb["judge_passed"] is False and sa["passed"]),
+            "before": sb, "after": sa,
+            "after_scores": j.get("scores"), "after_deductions": j.get("deductions") or [],
+            "after_judge_error": j.get("error"),
+        })
+    counts = defaultdict(int)
+    for row in rows:
+        counts[f"final {row['final']}"] += 1
+        if row["rules"]:
+            counts[f"rules {row['rules']}"] += 1
+        if row["judge"]:
+            counts[f"judge {row['judge']}"] += 1
+        counts["both_failed_before → pass"] += row["both_failed_before"]
+    return {"compared": len(after), "flipped": len(rows), "counts": dict(sorted(counts.items())), "rows": rows}
+
+
+def flips_markdown(f: dict, title: str = "Flips") -> str:
+    lines = [f"## {title}", "", f"{f['compared']} answers compared, {f['flipped']} with a changed verdict.", ""]
+    lines += [f"- {k}: {v}" for k, v in f["counts"].items()] + [""]
+    if not f["rows"]:
+        return "\n".join(lines) + "\n"
+    lines += ["| variant | case | final | rules | judge | both failed before | failed checks now | judge now |",
+              "|---|---|---|---|---|---|---|---|"]
+    order = {"fail→pass": 0, "pass→fail": 1, "unchanged": 2}
+    for row in sorted(f["rows"], key=lambda x: (not x["both_failed_before"], order[x["final"]], x["variant"],
+                                                 x["dataset"], x["case_id"])):
+        sc = row["after_scores"] or {}
+        judge_now = (f"error: {row['after_judge_error']}" if row["after_judge_error"] else
+                     "/".join(str(sc.get(d, "–")) for d in DIMENSIONS) if sc else "–")
+        lines.append(f"| {row['variant']} | {row['dataset']}/{row['case_id']} | {row['final']} | "
+                     f"{row['rules'] or '='} | {row['judge'] or '='} | {'**yes**' if row['both_failed_before'] else ''} | "
+                     f"{', '.join(row['after']['failed_checks']) or '–'} | {judge_now} |")
+    lines += ["", "Judge scores are accuracy/faithfulness/bilingual/completeness. Deductions per row are in the JSON.", ""]
+    return "\n".join(lines)

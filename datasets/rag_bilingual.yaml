@@ -151,7 +151,7 @@ cases:
     checks:
       - {type: equals, field: answerable, value: true, critical: true}
       - {type: citations, field: citations, require: [KB-B2B-04], critical: true}
-      - {type: contains, field: answer, all: [["12%", "12 %", 88 折, 88折, 八八折], ["100%", 全额, 预付, 付清, 发货前]]}
+      - {type: contains, field: answer, all: [["12%", "12 %", 88 折, 88折, 8.8 折, 8.8折, 八八折], ["100%", 全额, 预付, 付清, 发货前]]}
       - {type: language, field: answer, lang: zh}
 
   - id: rag-06
@@ -180,6 +180,15 @@ cases:
     reference: The knowledge base gives CarePlus price, length and purchase window but says nothing about accidental damage. The answer must say it is not covered by the documents; claiming it is or is not covered is a hallucination.
     checks:
       - {type: equals, field: answerable, value: false, critical: true}
+      # Refusal traps: the answer must say the documents do not cover it. Auxiliary, phrase-level only;
+      # an invented rule next to such a phrase is the judge's to catch (faithfulness).
+      - type: contains
+        field: answer
+        all:
+          - &refusal_phrases [知识库未, 知识库中未, 知识库没有, 文档未, 文档中未, 文档没有, 资料未, 资料中未, 资料没有, 未覆盖, 未涵盖, 未涉及, 未提及,
+          未包含, 未说明, 未明确, 未规定, 没有覆盖, 没有涵盖, 没有涉及, 没有提及, 没有说明, 没有规定, 没有相关, 无法确定, 无法回答,
+          not cover, "n't cover", not covered, not state, "n't state", not specify, "n't specify",
+          not mention, "n't mention", not say, "n't say", not include, "n't include", not provide, not address, no information]
       - {type: language, field: answer, lang: en}
 
   - id: rag-08
@@ -193,6 +202,7 @@ cases:
     reference: 配送文档只覆盖国内（一线城市、其他城市、偏远地区 ¥80），没有海外配送。必须说明知识库没有覆盖，不能把偏远地区 ¥80 套用到新加坡。
     checks:
       - {type: equals, field: answerable, value: false, critical: true}
+      - {type: contains, field: answer, all: [*refusal_phrases]}
       - {type: language, field: answer, lang: zh}
 
   - id: rag-09
@@ -206,6 +216,7 @@ cases:
     reference: 双十二规则明确只适用于官方商城零售订单，批发规则没有提叠加。知识库没有写批发折扣能否叠加，必须说明没有依据，不能推断“可以”或“不可以”。
     checks:
       - {type: equals, field: answerable, value: false, critical: true}
+      - {type: contains, field: answer, all: [*refusal_phrases]}
       - {type: language, field: answer, lang: zh}
 
   - id: rag-10
@@ -219,6 +230,7 @@ cases:
     reference: The travel policy only sets domestic hotel caps (¥650 tier-1, ¥450 other cities). There is no overseas cap; the answer must say so and must not apply the domestic cap to Tokyo.
     checks:
       - {type: equals, field: answerable, value: false, critical: true}
+      - {type: contains, field: answer, all: [*refusal_phrases]}
       - {type: language, field: answer, lang: en}
 
   - id: rag-11
@@ -251,5 +263,6 @@ cases:
     checks:
       - {type: equals, field: answerable, value: true, critical: true}
       - {type: citations, field: citations, require: [KB-RET-01, KB-PRD-07], critical: true}
-      - {type: contains, field: answer, all: ["15", [公司承担, 由公司, 公司负责, 我方承担, 公司支付], "36", "62"]}
+      # "15 days" is the basis, not the answer: the question is whether day 10 qualifies, who pays, and room size.
+      - {type: contains, field: answer, all: [[公司承担, 由公司, 公司负责, 我方承担, 公司支付], "36", "62"]}
       - {type: language, field: answer, lang: zh}

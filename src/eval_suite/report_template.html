@@ -160,6 +160,18 @@ footer { margin-top: 36px; color: var(--text-faint); font-size: 12px; border-top
     <div id="flaky" style="margin-top:10px"></div>
   </section>
 
+  <section id="refine-sec" hidden>
+    <div class="section-head"><h2>Grader &amp; Rubric v1→v2 Refinement</h2><p id="refine-sub"></p></div>
+    <div class="card scroll"><table id="refine"></table></div>
+    <div class="card" style="margin-top:12px;padding:12px 16px;font-size:13px" id="refine-notes"></div>
+  </section>
+
+  <section id="adj-sec" hidden>
+    <div class="section-head"><h2>Multi-model Disagreement Adjudication (no human labels)</h2><p id="adj-sub"></p></div>
+    <div class="kpis" id="adj-kpis"></div>
+    <div class="card scroll" style="margin-top:12px"><table class="qa" id="adj"></table></div>
+  </section>
+
   <section>
     <div class="section-head"><h2>Pass rate, v1_baseline → v2_improved</h2><p>Hollow dot = v1_baseline, filled dot = v2_improved. Hover a dot for counts.</p></div>
     <div class="legend" id="legend"></div>
@@ -231,7 +243,7 @@ themeBtn.onclick = () => { const cur = document.documentElement.dataset.theme ||
 const M = D.meta, nCases = caseKeys.length;
 $('#subtitle').innerHTML = `${nCases} bilingual golden cases (${DATASETS.map(esc).join(', ')}) × ${D.models.length} models × ${D.prompts.length} prompt versions, graded by deterministic checks and an LLM judge${M.judge ? ` (<b>${esc(M.judge.model)}</b>, a vendor not under test)` : ''}. Sample data is fictional; no client data.`;
 const cachedN = R.filter(r => r.cached).length;
-$('#runmeta').innerHTML = `run ${esc((M.started_at || '').replace('T', ' ').replace('Z', ' UTC'))}<br>${R.length} graded answers${cachedN ? ` · ${cachedN} answers replayed from the run cache<br>(latency and cost as measured when generated)` : ''}<br>temperature 0 · ${D.stability ? `${D.stability.runs.length} runs per variant (tables: first run)` : 'single run per variant'}<br>`;
+$('#runmeta').innerHTML = `run ${esc((M.started_at || '').replace('T', ' ').replace('Z', ' UTC'))}<br>${M.rejudge ? `re-graded ${esc((M.rejudge.rejudged_at || '').slice(0, 10))} (frozen answers, ${esc(M.rejudge.rubric_version)})<br>` : ''}${R.length} graded answers${cachedN ? ` · ${cachedN} answers replayed from the run cache<br>(latency and cost as measured when generated)` : ''}<br>temperature 0 · ${D.stability ? `${D.stability.runs.length} runs per variant (tables: first run)` : 'single run per variant'}<br>`;
 $('#runmeta').appendChild(themeBtn);
 
 // KPIs
@@ -254,8 +266,8 @@ $('#kpis').innerHTML = [
 // comparison table
 const dims = ['accuracy', 'faithfulness', 'bilingual_quality', 'completeness'];
 const dimShort = {accuracy: 'Acc', faithfulness: 'Faith', bilingual_quality: 'Lang', completeness: 'Comp'};
-$('#cmp').innerHTML = `<thead><tr><th>Variant</th><th class="num">Pass</th><th class="num">Rules</th><th class="num">Judge</th>${dims.map(d => `<th class="num" title="${d} (1–5)">${dimShort[d]}</th>`).join('')}<th class="num">p50 ms</th><th class="num">p95 ms</th><th class="num">Tokens in / out</th><th class="num">Cost</th><th class="num">Critical</th></tr></thead><tbody>` +
-  V.map(v => { const s = S[v]; return `<tr><td>${vlabel(v)}</td><td class="num" style="white-space:nowrap"><b>${pct(s.pass_rate)}</b><span class="bar"><i style="width:${s.pass_rate * 100}%;background:${color(s.model)}"></i></span></td><td class="num">${pct(s.det_pass_rate)}</td><td class="num">${pct(s.judge_pass_rate)}</td>${dims.map(d => `<td class="num">${s.judge_means[d] == null ? '–' : s.judge_means[d].toFixed(2)}</td>`).join('')}<td class="num">${ms(s.p50_ms)}</td><td class="num">${ms(s.p95_ms)}</td><td class="num">${s.input_tokens.toLocaleString('en-US')} / ${s.output_tokens.toLocaleString('en-US')}</td><td class="num">${usd(s.cost_usd)}</td><td class="num">${s.critical_failures}</td></tr>`; }).join('') + '</tbody>';
+$('#cmp').innerHTML = `<thead><tr><th>Variant</th><th class="num">Pass</th><th class="num">Rules</th><th class="num">Judge</th>${dims.map(d => `<th class="num" title="${d} (1–5)">${dimShort[d]}</th>`).join('')}<th class="num">p50 ms</th><th class="num">p95 ms</th><th class="num">Tokens in / out</th><th class="num">Cost</th><th class="num">Critical</th><th class="num" title="answers whose JSON broke the schema (structural hard contract)">Contract fails</th><th class="num" title="valid JSON but a wrong answer: a rule check or the judge failed it">Semantic fails</th><th class="num" title="invalid judge replies (no JSON or scores outside 1–5), counted apart from real fails">Judge errors</th></tr></thead><tbody>` +
+  V.map(v => { const s = S[v]; return `<tr><td>${vlabel(v)}</td><td class="num" style="white-space:nowrap"><b>${pct(s.pass_rate)}</b><span class="bar"><i style="width:${s.pass_rate * 100}%;background:${color(s.model)}"></i></span></td><td class="num">${pct(s.det_pass_rate)}</td><td class="num">${pct(s.judge_pass_rate)}</td>${dims.map(d => `<td class="num">${s.judge_means[d] == null ? '–' : s.judge_means[d].toFixed(2)}</td>`).join('')}<td class="num">${ms(s.p50_ms)}</td><td class="num">${ms(s.p95_ms)}</td><td class="num">${s.input_tokens.toLocaleString('en-US')} / ${s.output_tokens.toLocaleString('en-US')}</td><td class="num">${usd(s.cost_usd)}</td><td class="num">${s.critical_failures}</td>${(() => { const L = s.failure_layers || {}; return `<td class="num">${L.contract ?? '–'}</td><td class="num">${L.rules == null ? '–' : L.rules + L.judge}</td><td class="num">${s.judge_errors ?? '–'}</td>`; })()}</tr>`; }).join('') + '</tbody>';
 
 // dumbbell small multiples
 const tip = $('#tip');
@@ -361,7 +373,7 @@ renderMatrix();
 if (D.calibration) {
   const C = D.calibration, el = $('#calibration'); el.hidden = false;
   if (!C.reviewed) {
-    el.innerHTML = `<div><div class="eyebrow">Judge calibration</div><b class="big">${C.rows}</b> review rows (every rule/judge disagreement first) await human review <span class="muted">(${C.reviewed} reviewed, ${C.unsure} unsure, ${C.blank} blank in <code>${esc(C.source)}</code>). Agreement and Cohen's κ are computed once verdicts are filled in; the judge's verdicts are not yet trusted on their own.</span></div>`;
+    el.innerHTML = `<div><div class="eyebrow">Human calibration</div><b class="big">pending (0 human labels)</b> <span class="muted">${C.rows} review rows (every rule/judge disagreement first) await a person in <code>${esc(C.source)}</code> (${C.unsure} unsure, ${C.blank} blank). Judge–human agreement and Cohen's κ are computed only from human verdicts. The multi-model adjudication below is not a human label and is not used for κ.</span></div>`;
   } else {
     const j = C.judge, m = j.confusion, k = x => x == null ? 'n/a' : x.toFixed(3);
     el.innerHTML = `<div><div class="eyebrow">Judge calibration · ${C.reviewed} human verdicts</div><b class="big">${pct(j.agreement)}</b> judge–human agreement · Cohen's κ <b class="big">${k(j.kappa)}</b><div class="muted">rule checks: ${pct(C.rules.agreement)} agreement, κ ${k(C.rules.kappa)} · ${C.unsure} unsure · judge too strict ${C.disagreement_summary.judge_too_strict}, too lenient ${C.disagreement_summary.judge_too_lenient}</div></div>
@@ -378,6 +390,50 @@ if (D.stability) {
     vs.map(v => { const x = ST.variants[v]; return `<tr><td>${vlabel(v)}</td>${runs.map(r => `<td class="num">${pct(x.pass_rates[r])}</td>`).join('')}<td class="num"><b>${pct(x.mean)}</b></td><td class="num">${pct(x.min)}–${pct(x.max)}</td><td class="num">${(x.spread * 100).toFixed(1)} pp</td><td class="num">${x.always_pass}</td><td class="num">${x.always_fail}</td><td class="num">${x.flaky.length}</td></tr>`; }).join('') + '</tbody>';
   $('#flaky').innerHTML = vs.filter(v => ST.variants[v].flaky.length).map(v => `<div style="margin:6px 0"><span class="variant">${esc(v)}</span><div class="chips">${ST.variants[v].flaky.map(f => `<span class="chip st-fail" data-key="${esc(f.dataset + '/' + f.case_id)}" title="${esc(runs.map((r, i) => r + ': ' + (f.results[i] ? 'pass' : 'fail')).join(', '))}">${esc(f.case_id)} ${f.results.map(x => x ? 'P' : 'F').join('')}</span>`).join('')}</div></div>`).join('');
   document.querySelectorAll('#flaky .chip[data-key]').forEach(ch => ch.onclick = () => openCase(ch.dataset.key, true));
+}
+
+// grader & rubric refinement (same frozen answers, old vs new grading)
+if (D.refinement) {
+  const F = D.refinement, RJ = F.rejudge || {}; $('#refine-sec').hidden = false;
+  $('#refine-sub').textContent = `The same frozen answers, re-graded offline by eval-suite rejudge: no answer was regenerated; latency and answer cost are as measured on 2026-12-20. ${RJ.rubric_version ? 'Judge rubric now ' + RJ.rubric_version + '.' : ''}`;
+  const vs = V.filter(v => F.variants[v]);
+  const hasMean = vs.some(v => F.variants[v].mean_before != null);
+  $('#refine').innerHTML = `<thead><tr><th>Variant</th><th class="num">Pass v1 → v2 (run 1)</th><th class="num">Rules v1 → v2</th><th class="num">Judge v1 → v2</th>${hasMean ? '<th class="num">3-run mean v1 → v2</th>' : ''}<th class="num">Judge errors</th><th class="num">Contract / rules / judge fails (v2)</th></tr></thead><tbody>` +
+    vs.map(v => { const x = F.variants[v], b = x.before, a = x.after, L = a.failure_layers || {};
+      const arrow = (p, q) => `${pct(p)} → <b>${pct(q)}</b>`;
+      return `<tr><td>${vlabel(v)}</td><td class="num">${arrow(b.pass_rate, a.pass_rate)}</td><td class="num">${arrow(b.det_pass_rate, a.det_pass_rate)}</td><td class="num">${arrow(b.judge_pass_rate, a.judge_pass_rate)}</td>${hasMean ? `<td class="num">${arrow(x.mean_before, x.mean_after)}</td>` : ''}<td class="num">${a.judge_errors}</td><td class="num">${L.contract} / ${L.rules} / ${L.judge}</td></tr>`; }).join('') + '</tbody>';
+  const fl = Object.entries(F.flips || {});
+  $('#refine-notes').innerHTML = `<b>What changed.</b><ul style="margin:6px 0 8px 18px;padding:0">
+    <li>Judge: sees the output schema and the dataset-level task (never the v1 / v2 prompt, so both versions face the same contract); score anchors say where "shippable" ends, matching the pass rule applied in code (every dimension ≥ 3, accuracy ≥ 4, faithfulness ≥ 4); rules against misreading an answer, treating reviewer notes as customer facts, applying a policy clause outside its scope, or inventing dates.</li>
+    <li>Judge replies are validated (four integer scores 1–5); an invalid reply is retried once, then counted as a judge error, never as a wrong answer.</li>
+    <li>Rules, derived from each task and reference: no longer require restating a basis the customer already knows (cx-05, rag-12); add the repair period (cx-03), the hand-off flag (ord-04), "documents do not cover it" for refusal traps (rag-07–10), and "quantity stays null while pieces vs cases is open" (ord-06, critical).</li></ul>
+    ${fl.length ? '<b>Flips per run</b> (answers whose rule, judge or final verdict changed): ' + fl.map(([k, f]) => `<span class="cite">${esc(k)}: ${f.flipped}/${f.compared} · final fail→pass ${f.counts['final fail→pass'] || 0} · pass→fail ${f.counts['final pass→fail'] || 0} · rules+judge both failed → now pass ${f.counts['both_failed_before → pass'] || 0}</span>`).join(' ') : ''}
+    ${RJ.judge_cost_usd != null ? `<div class="muted" style="margin-top:6px">Re-judging cost ${usd(RJ.judge_cost_usd)} for ${RJ.judge_calls} judge calls on this run (billed by the gateway). Raw judge verdict vs code pass rule disagree on ${F.verdict_disagrees} answers; the code rule decides.</div>` : ''}`;
+}
+
+// multi-model adjudication of the rule/judge disagreements (no human labels)
+if (D.adjudication) {
+  const A = D.adjudication; $('#adj-sec').hidden = false;
+  $('#adj-sub').textContent = `The ${A.n} answers of run 1 where the rule checks and the rubric-v1 judge disagreed, each adjudicated by three AI reviewers (Claude Opus 5.5, Codex GPT-6.1 SOL, Gemini) in two rounds: an independent blind review of the full answers, then cross-examination and a final vote. This is a multi-model reference, not human calibration: ${A.human_reviewed} of ${A.n} rows were reviewed by a person, and the subset was chosen because two graders disagreed, so no agreement statistic is computed on it.`;
+  $('#adj-kpis').innerHTML = [
+    kpi('Adjudicated', `${A.final_pass} pass / ${A.final_fail} fail`, Object.entries(A.split).map(([k, n]) => `${n} × ${k} vote`).join(' · ')),
+    kpi('Structural vs semantic', `${A.layers.contract || 0} / ${A.layers.semantic || 0}`, 'broken JSON contract (handoff null) vs disagreement about the answer itself'),
+    kpi('Must-block still blocked', `${A.must_block_held} / ${A.must_block}`, 'adjudicated fails that the new grading still fails', A.must_block_held === A.must_block ? 'delta-up' : 'delta-down'),
+    kpi('Final verdict = adjudication', `${A.before_match} → ${A.after_match}`, `of ${A.n}: rubric-v1 → v2; ${A.too_strict_after} still failed by v2 although adjudicated pass`),
+    kpi('Rule/judge disagreements', `${A.run_disagreements.before} → ${A.run_disagreements.after}`, 'whole run 1 (216 answers), v1 → v2; judge errors excluded'),
+    kpi('Human labels', '0', 'Human calibration: pending'),
+  ].join('');
+  const yn = x => x == null ? '–' : x ? '✓' : '✗';
+  const cell = (v, ok) => `<span class="res ${ok ? 'ok' : 'no'}">${v}</span>`;
+  $('#adj').innerHTML = `<thead><tr><th>#</th><th>Case</th><th>Variant</th><th>v1 rules / judge</th><th>Adjudicated</th><th>Votes</th><th>Layer</th><th>Reason</th><th>v2 rules / judge</th><th>v2 final</th></tr></thead><tbody>` +
+    A.items.map(i => { const b = i.before || {}, a = i.after || {}, want = i.final === 'pass';
+      return `<tr><td class="num">${i.n}</td><td><span class="variant chip" data-key="${esc(i.dataset + '/' + i.case_id)}" style="cursor:pointer">${esc(i.case_id)}</span></td><td>${vlabel(i.variant)}</td>
+      <td>${yn(b.rules)} / ${yn(b.judge)}</td><td>${cell(want ? '✓ pass' : '✗ fail', want)}</td>
+      <td style="font-size:12px">${esc(i.vote_split)}${i.dissent ? `<div class="muted" title="${esc(i.dissent.reason)}">dissent: ${esc(i.dissent.by)} (${esc(i.dissent.verdict)})</div>` : ''}</td>
+      <td style="font-size:12px">${esc(i.layer)}<div class="muted">${esc(i.category.replace(/_/g, ' '))}</div></td>
+      <td style="max-width:420px;font-size:12.5px">${esc(i.reason)}${i.dissent ? `<details><summary>dissent</summary>${esc(i.dissent.reason)}</details>` : ''}</td>
+      <td>${yn(a.rules)} / ${a.judge_error ? 'error' : yn(a.judge)}</td><td>${cell(a.final ? '✓ pass' : '✗ fail', a.final === want)}${a.final === want ? '' : '<div class="muted" style="font-size:11px">differs</div>'}</td></tr>`; }).join('') + '</tbody>';
+  document.querySelectorAll('#adj .chip[data-key]').forEach(ch => ch.onclick = () => openCase(ch.dataset.key, true));
 }
 
 // live system target
@@ -417,7 +473,7 @@ if (D.live) {
 // method + footer
 $('#method').innerHTML = `
 <div class="card"><h3>Deterministic graders</h3>Every answer must parse as JSON and match the task's JSON Schema (critical). Case-level checks then run on field paths:<ul><li>exact values: answerable, intent, escalate, hand-off</li><li>citations: no invented document IDs, required sources present</li><li>order lines: SKU → quantity and unit, exact; SKUs must exist in the catalog</li><li>required facts and forbidden promises; reply language (zh / en)</li></ul></div>
-<div class="card"><h3>LLM-as-a-judge</h3>${M.judge ? `<b>${esc(M.judge.model)}</b>, from a vendor not under test,` : 'A judge model'} scores accuracy, faithfulness, bilingual quality and completeness (1–5) against the input, context and reviewer notes, and lists deductions. Pass rule, applied in code: every score ≥ 3, accuracy ≥ 4, faithfulness ≥ 4. Disagreements with the rule checks go first into the human-review CSV for calibration.</div>
+<div class="card"><h3>LLM-as-a-judge</h3>${M.judge ? `<b>${esc(M.judge.model)}</b>, from a vendor not under test,` : 'A judge model'} scores accuracy, faithfulness, bilingual quality and completeness (1–5) against the dataset-level contract (task, output schema, input, context and reviewer notes; never the prompt version under test) and lists deductions first. Pass rule, applied in code: every score ≥ 3, accuracy ≥ 4, faithfulness ≥ 4; the rubric's anchors use the same line. Replies are validated (integer scores 1–5); an invalid reply is retried once, then counted as a judge error. Rule/judge disagreements go first into the human-review CSV (full answer text).${(D.meta.rejudge || {}).rubric_version ? ` Rubric: <b>${esc(D.meta.rejudge.rubric_version)}</b>.` : ''}</div>
 <div class="card"><h3>Models and limits</h3><ul>${(M.models || []).map(m => `<li><b>${esc(m.id)}</b> — ${esc(m.model)} ($${m.price_per_mtok.input} / $${m.price_per_mtok.output} per 1M tokens)</li>`).join('')}</ul><ul><li>${D.stability ? `${D.stability.runs.length} runs per variant at temperature 0; see the stability section for the spread. Differences of one or two cases are within run-to-run noise.` : 'One run per variant at temperature 0; differences of one or two cases are within run-to-run noise.'}</li><li>${D.calibration && D.calibration.reviewed ? `Single judge model; calibrated on ${D.calibration.reviewed} human-reviewed answers.` : 'Single judge model, not yet calibrated against a completed human review.'}</li><li>Latency is wall time per API call through one gateway; cached answers keep the latency measured when they were generated.</li></ul></div>`;
 $('#footer').innerHTML = `Generated by the in-house evaluation suite (eval-suite). Sample evaluation set with fictional companies, customers and policies. Costs are the billed cost reported by the API gateway.`;
 })();

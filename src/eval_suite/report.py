@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from importlib.resources import files
 
-from .compare import diff, percentile, summarize
+from .compare import diff, failure_layer, percentile, summarize
 from .dataset import Dataset
 
 MAX_OUTPUT_CHARS = 4000
@@ -44,6 +44,11 @@ def _grounded(r: dict) -> tuple[int, int]:
     return 0, 0
 
 
+def _current_label(records: list[dict]) -> str:
+    versions = sorted({r.get("rubric_version") for r in records if r.get("rubric_version")})
+    return f"current ({', '.join(versions)})" if versions else "final"
+
+
 def live_section(records: list[dict], meta: dict, datasets: list[Dataset], targets: dict,
                  history: list[tuple[str, list[dict]]] | None = None) -> dict:
     """End-to-end numbers for a live HttpTarget run: pass, citation hit, quote grounding, refusals,
@@ -74,13 +79,73 @@ def live_section(records: list[dict], meta: dict, datasets: list[Dataset], targe
             {"label": label, "n": len(rs), "det": sum(r["det_pass"] for r in rs),
              "judge": sum(bool((r.get("judge") or {}).get("passed")) for r in rs),
              "judge_errors": sum(bool((r.get("judge") or {}).get("error")) for r in rs)}
-            for label, rs in (history or []) + ([("final", records)] if history else [])],
+            for label, rs in (history or []) + ([(_current_label(records), records)] if history else [])],
+    }
+
+
+def _verdicts(r: dict | None) -> dict | None:
+    if r is None:
+        return None
+    j = r.get("judge") or {}
+    return {"rules": r["det_pass"], "judge": j.get("passed"), "judge_error": bool(j.get("judge_error") or j.get("error")),
+            "final": r["passed"], "layer": failure_layer(r),
+            "failed_checks": [c["name"] for c in r["checks"] if not c["passed"]]}
+
+
+def adjudication_section(adjudication: list[dict], before: list[dict], after: list[dict]) -> dict:
+    """The rule/judge disagreements of one run, the 3-model adjudication of each (no human labels),
+    and how the old (rubric-v1) and new grading compare with it. Counts only: on a subset chosen
+    because two graders disagreed, an agreement statistic such as kappa would not be meaningful."""
+    key = lambda r: (r["variant"], r["dataset"], r["case_id"])  # noqa: E731
+    old, new = {key(r): r for r in before}, {key(r): r for r in after}
+    items = []
+    for a in adjudication:
+        k = (a["variant"], a["dataset"], a["case_id"])
+        items.append({**a, "before": _verdicts(old.get(k)), "after": _verdicts(new.get(k))})
+    def count(pred):
+        return sum(1 for i in items if i["after"] and pred(i))
+    must_block = [i for i in items if i["final"] == "fail"]
+    return {
+        "items": items, "n": len(items),
+        "final_pass": sum(i["final"] == "pass" for i in items), "final_fail": len(must_block),
+        "split": {s: sum(i["vote_split"] == s for i in items) for s in sorted({i["vote_split"] for i in items})},
+        "layers": {lay: sum(i["layer"] == lay for i in items) for lay in sorted({i["layer"] for i in items})},
+        "human_reviewed": sum(bool(i.get("human_reviewed")) for i in items),
+        "before_match": sum(1 for i in items if i["before"] and (i["before"]["final"] == (i["final"] == "pass"))),
+        "after_match": count(lambda i: i["after"]["final"] == (i["final"] == "pass")),
+        "after_disagree": count(lambda i: i["after"]["judge"] is not None and i["after"]["rules"] != i["after"]["judge"]),
+        "must_block_held": count(lambda i: i["final"] == "fail" and not i["after"]["final"]),
+        "must_block": len(must_block),
+        "too_strict_after": count(lambda i: i["final"] == "pass" and not i["after"]["final"]),
+        "run_disagreements": {"before": sum(1 for r in before if r.get("judge") and r["det_pass"] != r["judge"]["passed"]),
+                              "after": sum(1 for r in after if r.get("judge") and not (r["judge"].get("judge_error"))
+                                           and r["det_pass"] != r["judge"]["passed"])},
+    }
+
+
+def refinement_section(before: list[dict], after: list[dict], meta: dict, flips_by_run: dict | None = None,
+                       stability_before: dict | None = None, stability_after: dict | None = None) -> dict:
+    """Grader & rubric v1 -> v2 on the same frozen answers: per-variant rates, flips, judge errors, cost."""
+    sb, sa = summarize(before), summarize(after)
+    def mean_of(st, v):
+        return (st or {}).get("variants", {}).get(v, {}).get("mean")
+    return {
+        "variants": {v: {"before": {k: sb[v][k] for k in ("pass_rate", "det_pass_rate", "judge_pass_rate")},
+                         "after": {k: sa[v][k] for k in ("pass_rate", "det_pass_rate", "judge_pass_rate",
+                                                         "judge_errors", "failure_layers")},
+                         "mean_before": mean_of(stability_before, v), "mean_after": mean_of(stability_after, v)}
+                     for v in sa if v in sb},
+        "flips": {label: {"compared": f["compared"], "flipped": f["flipped"], "counts": f["counts"]}
+                  for label, f in (flips_by_run or {}).items()},
+        "rejudge": meta.get("rejudge"),
+        "verdict_disagrees": sum(1 for r in after if (r.get("judge") or {}).get("verdict_agrees") is False),
     }
 
 
 def build_report(records: list[dict], meta: dict, pairs: list[tuple[str, str]],
                  datasets: list[Dataset] | None = None, stability: dict | None = None,
-                 live: dict | None = None, calibration: dict | None = None) -> str:
+                 live: dict | None = None, calibration: dict | None = None,
+                 adjudication: dict | None = None, refinement: dict | None = None) -> str:
     summary = summarize(records)
     model_order = [m["id"] for m in meta.get("models", [])] or sorted({r["model"] for r in records})
     prompt_order = [p["id"] for p in meta.get("prompts", [])] or sorted({r["prompt_version"] for r in records})
@@ -90,6 +155,7 @@ def build_report(records: list[dict], meta: dict, pairs: list[tuple[str, str]],
         "diffs": [diff(records, b, c) for b, c in pairs],
         "records": _slim(records), "cases": case_index(datasets or []),
         "stability": stability, "live": live, "calibration": calibration,
+        "adjudication": adjudication, "refinement": refinement,
     }
     # "</" cannot appear inside the <script> data block.
     data = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
